@@ -155,6 +155,26 @@
         "type": "github"
       }
     },
+    "delta": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796307246,
+        "narHash": "sha256-BrsdAurEd6kbknLG8ecNAEISlz7XN1z3w9MQIruJ5Oo=",
+        "owner": "zed-industries",
+        "repo": "delta-nix",
+        "rev": "ee3546d35832e731d12c5fa0ab950aa46d4c3811",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zed-industries",
+        "repo": "delta-nix",
+        "type": "github"
+      }
+    },
     "determinate": {
       "inputs": {
         "determinate-nixd-aarch64-darwin": "determinate-nixd-aarch64-darwin",
@@ -2279,6 +2299,7 @@
     },
     "root": {
       "inputs": {
+        "delta": "delta",
         "determinate": "determinate",
         "devenv": "devenv",
         "devenv-root": "devenv-root",

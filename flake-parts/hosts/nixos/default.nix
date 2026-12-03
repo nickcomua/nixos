@@ -603,6 +603,7 @@ in {
       # Bitwarden and uv; avoid declaring those packages a second time.
       # Shared tools and Bluetooth are also supplied by their enabled modules.
       floorp-bin
+      inputs.delta.packages.${pkgs.stdenv.hostPlatform.system}.delta
       inputs.horse-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
       (inputs.prismlauncher-cracked.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
         jdks = [jdk25 jdk21 jdk17 jdk8];

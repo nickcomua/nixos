@@ -34,6 +34,10 @@ in {
     defaultTheme = "tokyo-night";
     # Share the patched Omarchy package defined at the NixOS host level.
     inherit (osConfig.programs.nixarchy) package;
+    defaultPlugins = {
+      herdr = false;
+      microvm = false;
+    };
   };
 
   home = {

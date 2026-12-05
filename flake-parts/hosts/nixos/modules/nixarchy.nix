@@ -1,10 +1,15 @@
-# Nixarchy desktop configuration and declarative app selection.
+# Nixarchy desktop configuration. App, service and advanced selections come
+# from the omarchy panel: edit ~/.config/nixarchy/*.nix (or use the panel),
+# then `nixarchy-apply` copies them into ../../../../nixarchy/.
 {
   inputs,
   pkgs,
   ...
 }: {
-  imports = [inputs.nixarchy.nixosModules.nixarchy];
+  imports = [
+    inputs.nixarchy.nixosModules.nixarchy
+    ../../../../nixarchy-apps.nix
+  ];
 
   programs.nixarchy = {
     enable = true;
@@ -37,58 +42,5 @@
           fi
         '';
     });
-
-    apps = {
-      # Services
-      bitwarden.enable = true;
-
-      # Utilities
-      aether.enable = true;
-      android-tools.enable = true;
-      omacalc.enable = true;
-      omacut.enable = true;
-      omawrite.enable = true;
-      scrcpy.enable = true;
-
-      # Terminal & AI
-      ghostty.enable = true;
-      codex.enable = true;
-      dictation.enable = true;
-
-      # Browsers
-      chrome.enable = true;
-
-      # Development & Editors
-      uv.enable = true;
-      vscode.enable = true;
-      zed.enable = true;
-
-      # Gaming
-      heroic.enable = true;
-      steam = {
-        enable = true;
-        settings = {
-          package = pkgs.steam.override {
-            extraEnv = {
-              SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-              SSL_CERT_DIR = "/etc/ssl/certs";
-              CURL_CA_BUNDLE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-            };
-            extraProfile = ''
-              rm -rf /etc/ssl/certs /etc/pki
-              mkdir -p /etc/ssl/certs /etc/pki/tls/certs
-              ln -sf ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt /etc/ssl/certs/ca-certificates.crt
-              ln -sf ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt /etc/ssl/certs/ca-bundle.crt
-              ln -sf ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt /etc/pki/tls/certs/ca-bundle.crt
-            '';
-          };
-          remotePlay.openFirewall = true;
-          dedicatedServer.openFirewall = true;
-        };
-      };
-
-      # Notes
-      obsidian.enable = true;
-    };
   };
 }

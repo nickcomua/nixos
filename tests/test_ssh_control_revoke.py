@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "flake-parts/hosts/nixos/ssh-control-revoke.sh"
+SCRIPT = ROOT / "flake-parts/hosts/nixos/assets/ssh-control-revoke.sh"
 
 
 class RevokeTests(unittest.TestCase):

@@ -3,8 +3,7 @@
   lib,
   pkgs,
   ...
-}:
-{
+}: {
   home.packages = with pkgs; [
     # Core tools
     git
@@ -49,10 +48,13 @@
 
   programs.git = {
     enable = true;
-    settings.user.name = lib.mkDefault "Mykola Korniichuk";
-    settings.user.email = lib.mkDefault "mykola.korniichuk.ua@gmail.com";
-
     signing.signByDefault = false;
-    settings.tag.gpgSign = false;
+    settings = {
+      user = {
+        name = lib.mkDefault "Mykola Korniichuk";
+        email = lib.mkDefault "mykola.korniichuk.ua@gmail.com";
+      };
+      tag.gpgSign = false;
+    };
   };
 }

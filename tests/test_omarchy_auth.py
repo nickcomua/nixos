@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("omarchy_auth", ROOT / "flake-parts/hosts/nixos/patch-omarchy-auth.py")
+spec = importlib.util.spec_from_file_location("omarchy_auth", ROOT / "flake-parts/hosts/nixos/assets/patch-omarchy-auth.py")
 assert spec is not None and spec.loader is not None
 auth = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(auth)

@@ -9,7 +9,6 @@
       "https://devenv.cachix.org"
       "https://zed.cachix.org"
       "https://nickcomua.cachix.org"
-      "https://noctalia.cachix.org"
     ];
 
     trustedPublicKeys = [
@@ -18,7 +17,6 @@
       "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       "zed.cachix.org-1:/pHQ6dpMsAZk2DiP4WCL0p9YDNKWj2Q5FL20bNmw1cU="
       "nickcomua.cachix.org-1:stcsazuAJ0uhVu6i4yXinhDenHEwKngOtystEXf++so="
-      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
   };
 

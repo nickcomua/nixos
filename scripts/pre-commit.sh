@@ -19,7 +19,7 @@ echo "🔍 Running pre-commit checks..."
 log "Checking formatting..."
 if ! nix fmt -- --check . >/dev/null 2>&1; then
     warn "Files need formatting, auto-fixing..."
-    nix fmt
+    nix fmt .
     log "Formatting applied"
 else
     log "Formatting OK"

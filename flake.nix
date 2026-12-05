@@ -3,28 +3,80 @@
   description = "Unified Nix configurations for all machines";
 
   inputs = {
-    # --- BASE DEPENDENCIES ---
+    # --- BASE ---
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
-    # Older nixpkgs pin used *only* to pull `webkitgtk_4_0` for the Pulse
-    # Secure VPN package. webkitgtk_4_0 was removed from current nixpkgs on
-    # 2025-10-08 (port to libsoup_3 + webkitgtk_4_1), but Pulse Secure's
-    # proprietary GTK/WebView binaries are hard-linked against the 4.0 ABI
-    # and the webkitgtk_4_1 libraries are wire-incompatible with libsoup 2,
-    # which the rest of the Pulse binary requires. The clean fix is to ship
-    # an actual 4.0 build from a nixpkgs revision that still had it.
-    nixpkgs-webkit4.url = "github:NixOS/nixpkgs/nixos-24.11";
     flake-parts = {
       url = "https://flakehub.com/f/hercules-ci/flake-parts/0";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
+
+    # --- SHARED ---
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    sops-nix = {
+      url = "https://flakehub.com/f/Mic92/sops-nix/0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    determinate = {
+      url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    devenv = {
+      url = "github:cachix/devenv";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    devenv-root = {
+      url = "file+file:///dev/null";
+      flake = false;
+    };
+
+    # --- NIXOS (MAIN PC) ---
+    nixarchy = {
+      url = "github:olafkfreund/nixarchy";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        # Hyprland dlopens the host Mesa driver: both must use the same glibc.
+        hyprland.inputs.nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
+        sops-nix.follows = "sops-nix";
+      };
+    };
+    delta = {
+      url = "github:zed-industries/delta-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    helium = {
+      url = "github:oxcl/nix-flake-helium-browser";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Local CI .deb replacing the upstream .deb fetched by the helium flake.
+    helium-deb = {
+      url = "path:/home/nick/Documents/helium-all/helium-ci/helium-bin_0.20.1.1-1_amd64.deb";
+      flake = false;
+    };
+    horse-browser = {
+      url = "git+ssh://git@github.com/nickcomua/horse-browser-nix.git?ref=main";
+    };
+    prismlauncher-cracked = {
+      url = "github:Diegiwg/PrismLauncher-Cracked";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # --- ALTA (ARM LINUX) ---
+    vscode-server.url = "github:nix-community/nixos-vscode-server";
+    ssd-doda-bot = {
+      url = "github:nickcomua/ssd-doda-bot";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # --- DARWIN ---
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-homebrew = {
-      url = "github:zhaofengli-wip/nix-homebrew";
-    };
+    nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
     homebrew-core = {
       url = "github:homebrew/homebrew-core";
       flake = false;
@@ -41,88 +93,9 @@
       url = "github:openhue/homebrew-cli";
       flake = false;
     };
-
-    # --- ALTA (ARM Linux) ---
-    determinate = {
-      url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    vscode-server = {
-      url = "github:nix-community/nixos-vscode-server";
-    };
-    ssd-doda-bot = {
-      url = "github:nickcomua/ssd-doda-bot";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # --- SHARED ---
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    sops-nix = {
-      url = "https://flakehub.com/f/Mic92/sops-nix/0";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # --- MAIN PC SPECIFIC ---
-    delta = {
-      url = "github:zed-industries/delta-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    helium = {
-      url = "github:oxcl/nix-flake-helium-browser";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # CI artifact nickcomua/helium-linux run 41272386671.
-    # Replaces the upstream .deb fetched by the helium flake.
-    helium-deb = {
-      url = "path:/home/nick/Documents/helium-ci/helium-bin_0.20.1.1-1_amd64.deb";
-      flake = false;
-    };
-    horse-browser = {
-      url = "git+ssh://git@github.com/nickcomua/horse-browser-nix.git?ref=main";
-    };
-    nixarchy = {
-      url = "github:olafkfreund/nixarchy";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        # Hyprland dlopens the host Mesa driver: both must use the same glibc.
-        hyprland.inputs.nixpkgs.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-        sops-nix.follows = "sops-nix";
-      };
-    };
-    devenv = {
-      url = "github:cachix/devenv";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    devenv-root = {
-      url = "file+file:///dev/null";
-      flake = false;
-    };
-    noctalia = {
-      url = "github:noctalia-dev/noctalia/cachix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # zed.url = "github:zed-industries/zed";
-    librepods = {
-      url = "github:kavishdevar/librepods/linux/rust";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # aw-watcher-window-hyprland = {
-    #   url = "github:bobvanderlinden/aw-watcher-window-hyprland";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
-    prismlauncher-cracked = {
-      url = "github:Diegiwg/PrismLauncher-Cracked";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  # Caches are configured via shared-nix.nix and Determinate Nix on each host
-  # This nixConfig is for users who don't have Determinate Nix installed yet
-  # Note: Must be static values (can't use let/import at flake top-level)
+  # Static fallback caches for machines without Determinate Nix configured yet.
   nixConfig = {
     extra-trusted-public-keys = [
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
@@ -130,7 +103,6 @@
       "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       "zed.cachix.org-1:/pHQ6dpMsAZk2DiP4WCL0p9YDNKWj2Q5FL20bNmw1cU="
       "nickcomua.cachix.org-1:stcsazuAJ0uhVu6i4yXinhDenHEwKngOtystEXf++so="
-      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
     extra-substituters = [
       "https://cache.nixos.org"
@@ -138,7 +110,6 @@
       "https://devenv.cachix.org"
       "https://zed.cachix.org"
       "https://nickcomua.cachix.org"
-      "https://noctalia.cachix.org"
     ];
     extra-experimental-features = [
       "nix-command"

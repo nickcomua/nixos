@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'flake-parts/hosts/nixos/memory-warning.sh'
+SCRIPT = Path(__file__).resolve().parents[1] / 'flake-parts/hosts/nixos/assets/memory-warning.sh'
 
 
 class MemoryWarningTests(unittest.TestCase):

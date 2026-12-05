@@ -4,24 +4,21 @@
   lib,
   pkgs,
   ...
-}:
-let
+}: let
   # Alta's SSH entries log in as root (UID 0). %i expands to the local UID.
   localGpgExtraSocket =
-    if pkgs.stdenv.hostPlatform.isLinux then
-      "/run/user/%i/gnupg/S.gpg-agent.extra"
-    else
-      "%d/.gnupg/S.gpg-agent.extra";
+    if pkgs.stdenv.hostPlatform.isLinux
+    then "/run/user/%i/gnupg/S.gpg-agent.extra"
+    else "%d/.gnupg/S.gpg-agent.extra";
   gpgRemoteForward = "/run/user/0/gnupg/S.gpg-agent ${localGpgExtraSocket}";
-in
-{
+in {
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
     # Include an editable local file for ad-hoc host entries.
     # Create ~/.ssh/config.local and add any Host blocks there;
     # they will be picked up automatically without rebuilding.
-    includes = [ "~/.ssh/config.local" ];
+    includes = ["~/.ssh/config.local"];
     settings = {
       "alta.local" = {
         hostname = "alta.local";

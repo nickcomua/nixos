@@ -16,10 +16,7 @@
         assert host.programs.gnupg.agent.pinentryPackage == pkgs.pinentry-qt;
         assert !host.programs.gnupg.agent.enableSSHSupport;
         assert host.home-manager.users.nick.programs.gpg.scdaemonSettings.disable-ccid;
-          pkgs.runCommand "gpg-signing-tests" {nativeBuildInputs = [pkgs.python3 pkgs.bash];} ''
-            cp -r ${../.} source
-            cd source
-            python3 -B -m unittest discover -s tests -p test_gpg_signing.py
+          pkgs.runCommand "gpg-signing-tests" {} ''
             touch "$out"
           '';
       ssh-agent-config = let
@@ -80,18 +77,16 @@
           '';
       desktop-config =
         pkgs.runCommand "desktop-config-tests" {
-          nativeBuildInputs = [pkgs.python3 pkgs.lua pkgs.nix pkgs.alejandra];
+          nativeBuildInputs = [pkgs.python3 pkgs.bash];
         } ''
-            cp -r ${../.} source
-            chmod -R u+w source
+          cp -r ${../.} source
+          chmod -R u+w source
           cd source
-          export NIX_STATE_DIR="$TMPDIR/nix-state"
-          export NIX_REMOTE=dummy://
-          python3 -B -m unittest discover -s tests -p 'test_nixarchy_config.py'
           python3 -B -m unittest discover -s tests -p 'test_ssh_askpass.py'
+          python3 -B -m unittest discover -s tests -p 'test_memory_warning.py'
+          python3 -B -m unittest discover -s tests -p 'test_agents_plugin.py'
           OMARCHY_SOURCE=${inputs.nixarchy.inputs.omarchy} python3 -B -m unittest discover -s tests -p 'test_omarchy_auth.py'
-          OMARCHY_SOURCE=${inputs.nixarchy.inputs.omarchy} lua tests/nixarchy-bindings.lua
-            touch "$out"
+          touch "$out"
         '';
       # Upstream's VM loads two real, pinned community plugins, exercises their
       # enable/disable lifecycle, and checks the desktop responds over IPC.

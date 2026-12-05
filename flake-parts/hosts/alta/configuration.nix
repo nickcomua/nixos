@@ -56,10 +56,10 @@ in {
       enable = true;
       nssmdns4 = true;
       openFirewall = true;
-      publish = {
-        enable = true;
-        userServices = true;
-        addresses = true;
+      settings.publish = {
+        disable-publishing = false;
+        disable-user-service-publishing = false;
+        publish-addresses = true;
       };
     };
     resolved.enable = true;
@@ -190,25 +190,34 @@ in {
     };
   };
 
-  environment.systemPackages = with pkgs; [
-    bwsCli
-    secretspecCli
-    sops
-    git
-    jujutsu
-    gg-jj
-    dnsmasq
-    iptables
-    nftables
-  ];
+  environment = {
+    systemPackages = with pkgs; [
+      bwsCli
+      secretspecCli
+      sops
+      git
+      jujutsu
+      gg-jj
+      dnsmasq
+      iptables
+      nftables
+    ];
 
-  # The remaining Home Assistant YAML is intentionally user-managed.
-  environment.etc."home-assistant/http.yaml".text = ''
-    use_x_forwarded_for: true
-    trusted_proxies:
-      - 127.0.0.1
-      - "::1"
-  '';
+    etc = {
+      # The remaining Home Assistant YAML is intentionally user-managed.
+      "home-assistant/http.yaml".text = ''
+        use_x_forwarded_for: true
+        trusted_proxies:
+          - 127.0.0.1
+          - "::1"
+      '';
+
+      # Do not let remote GPG spawn an agent over the forwarded socket.
+      "gnupg/gpg.conf".text = ''
+        no-autostart
+      '';
+    };
+  };
 
   programs = {
     direnv.enable = true;
@@ -218,11 +227,6 @@ in {
       enableExtraSocket = true;
     };
   };
-
-  # Do not let remote GPG spawn an agent over the forwarded socket.
-  environment.etc."gnupg/gpg.conf".text = ''
-    no-autostart
-  '';
 
   users = {
     groups.bws = {};

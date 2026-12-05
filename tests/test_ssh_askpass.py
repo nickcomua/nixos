@@ -8,7 +8,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "flake-parts/hosts/nixos/ssh-askpass.sh"
+SCRIPT = ROOT / "flake-parts/hosts/nixos/assets/ssh-askpass.sh"
 
 
 class AskpassTests(unittest.TestCase):

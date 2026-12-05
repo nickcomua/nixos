@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).parents[1]
-PLUGIN = ROOT / "flake-parts/hosts/nixos/desktop/sources/plugins/nick.agents"
+PLUGIN = ROOT / "flake-parts/hosts/nixos/plugins/nick.agents"
 
 
 def load_collector():

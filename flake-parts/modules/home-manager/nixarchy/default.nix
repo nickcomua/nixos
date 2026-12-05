@@ -37,6 +37,7 @@ in {
     defaultPlugins = {
       herdr = false;
       microvm = false;
+      gliff-manager = false;
     };
   };
 

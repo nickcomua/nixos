@@ -41,7 +41,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = fetchurl {
     url = "https://tvd-packages.tradingview.com/ubuntu/stable/latest/jammy/tradingview_amd64.deb";
-    hash = "sha256-Dk/KMZxjx3z5LRyh+tljgHB79qRkuIlW6ID3VUaTYH0=";
+    hash = "sha256-Kt5l9JCktjVxUnXv7HLGQwShUVS07lhD992zs8i7Y9c=";
   };
 
   nativeBuildInputs = [

@@ -21,8 +21,6 @@
       postPatch =
         (old.postPatch or "")
         + ''
-          substituteInPlace default/sddm/omarchy/Main.qml \
-            --replace-fail 'Keys.onPressed: {' 'Keys.onPressed: function(event) {'
           ${pkgs.python3}/bin/python3 ${../assets/patch-omarchy-auth.py} .
         '';
       # Run after Nixarchy's own notification patches, not before their anchors.
@@ -30,6 +28,13 @@
         (old.postInstall or "")
         + ''
           ${pkgs.python3}/bin/python3 ${../assets/patch-omarchy-auth.py} --notifications "$out/share/omarchy"
+          # Keep nixos-fleet skill description within the 1024-byte agent frontmatter limit.
+          if grep -qF 'this skill owns the shape of a multi-host flake.' \
+            "$out/share/omarchy/default/agents/skills/nixos-fleet/SKILL.md"; then
+            substituteInPlace "$out/share/omarchy/default/agents/skills/nixos-fleet/SKILL.md" \
+              --replace-fail 'this skill owns the shape of a multi-host flake.' \
+                             'this skill owns multi-host layout.'
+          fi
         '';
     });
 

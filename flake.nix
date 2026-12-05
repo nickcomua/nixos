@@ -49,7 +49,6 @@
     };
     vscode-server = {
       url = "github:nix-community/nixos-vscode-server";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     ssd-doda-bot = {
       url = "github:nickcomua/ssd-doda-bot";
@@ -65,12 +64,35 @@
       url = "https://flakehub.com/f/Mic92/sops-nix/0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-openclaw = {
-      url = "github:nickcomua/nix-openclaw";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     # --- MAIN PC SPECIFIC ---
+    delta = {
+      url = "github:zed-industries/delta-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    helium = {
+      url = "github:oxcl/nix-flake-helium-browser";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # CI artifact nickcomua/helium-linux run 41272386671.
+    # Replaces the upstream .deb fetched by the helium flake.
+    helium-deb = {
+      url = "path:/home/nick/Documents/helium-ci/helium-bin_0.20.1.1-1_amd64.deb";
+      flake = false;
+    };
+    horse-browser = {
+      url = "git+ssh://git@github.com/nickcomua/horse-browser-nix.git?ref=main";
+    };
+    nixarchy = {
+      url = "github:olafkfreund/nixarchy";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        # Hyprland dlopens the host Mesa driver: both must use the same glibc.
+        hyprland.inputs.nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
+        sops-nix.follows = "sops-nix";
+      };
+    };
     devenv = {
       url = "github:cachix/devenv";
       inputs.nixpkgs.follows = "nixpkgs";

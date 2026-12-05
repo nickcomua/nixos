@@ -41,7 +41,6 @@
     apps = {
       # Services
       bitwarden.enable = true;
-      nordvpn.enable = true;
 
       # Utilities
       aether.enable = true;
@@ -58,11 +57,9 @@
 
       # Browsers
       chrome.enable = true;
-      firefox.enable = true;
 
       # Development & Editors
       uv.enable = true;
-      cursor.enable = true;
       vscode.enable = true;
       zed.enable = true;
 

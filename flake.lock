@@ -806,25 +806,6 @@
         "type": "github"
       }
     },
-    "horse-browser": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_2"
-      },
-      "locked": {
-        "lastModified": 1791630208,
-        "narHash": "sha256-qY6PhoU7NwUTw2GO8dV1lB2h16BsPnVHjuqsQ5hlOio=",
-        "ref": "main",
-        "rev": "237c6adc8b31dbc301c2406b7d6af752bf2bb808",
-        "revCount": 3,
-        "type": "git",
-        "url": "ssh://git@github.com/nickcomua/horse-browser-nix.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@github.com/nickcomua/horse-browser-nix.git"
-      }
-    },
     "hyprcursor": {
       "inputs": {
         "hyprlang": [
@@ -2051,22 +2032,6 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1791456040,
-        "narHash": "sha256-H83yz/do+hjOO0uujHyH8RgtIQP2v7Mw+cLwcZK/xKc=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_3": {
-      "locked": {
         "lastModified": 1796087880,
         "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
@@ -2170,11 +2135,10 @@
         "homebrew-core": "homebrew-core",
         "homebrew-fuse": "homebrew-fuse",
         "homebrew-openhue": "homebrew-openhue",
-        "horse-browser": "horse-browser",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
         "nixarchy": "nixarchy",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_2",
         "prismlauncher-cracked": "prismlauncher-cracked",
         "sops-nix": "sops-nix",
         "ssd-doda-bot": "ssd-doda-bot",

@@ -13,13 +13,11 @@
     fzf
     tree
     dua
-    eza
     bat
 
     # Development
     gh
     nixd
-    nil
     alejandra
 
     # Network/utils

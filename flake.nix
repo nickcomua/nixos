@@ -56,9 +56,6 @@
       url = "path:/home/nick/Documents/helium-all/helium-ci/helium-bin_0.20.1.1-1_amd64.deb";
       flake = false;
     };
-    horse-browser = {
-      url = "git+ssh://git@github.com/nickcomua/horse-browser-nix.git?ref=main";
-    };
     prismlauncher-cracked = {
       url = "github:Diegiwg/PrismLauncher-Cracked";
       inputs.nixpkgs.follows = "nixpkgs";

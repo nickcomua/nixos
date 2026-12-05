@@ -22,25 +22,10 @@
       statix # Lints and suggestions for the nix programming language
       deadnix # Find and remove unused code in .nix source files
       nix-output-monitor # Processes output of Nix commands to show helpful and pretty information
-      nixfmt # An opinionated formatter for Nix
-      nixfmt-tree
-      # NOTE Choose a different formatter if you'd like to
-      # nixfmt # An opinionated formatter for Nix
-      # alejandra # The Uncompromising Nix Code Formatter
-
-      # -- GIT RELATED UTILS --
-      # commitizen # Tool to create committing rules for projects, auto bump versions, and generate changelogs
-      # cz-cli # The commitizen command line utility
-      # fh # The official FlakeHub CLI
-      # gh # GitHub CLI tool
-      # gh-dash # Github Cli extension to display a dashboard with pull requests and issues
+      alejandra # Nix code formatter (matches flake-parts/formatter.nix)
 
       # -- BASE LANG UTILS --
       markdownlint-cli # Command line interface for MarkdownLint
-      # nodePackages.prettier # Prettier is an opinionated code formatter
-      # typos # Source code spell checker
-
-      # -- (YOUR) EXTRA PKGS --
     ]
   );
 
@@ -58,15 +43,6 @@
       exec = "nix flake check";
       before = ["devenv:enterTest"];
     };
-  };
-
-  # ---------------
-  # --- SCRIPTS ---
-  # ---------------
-  scripts = {
-    "rename-project".exec = ''
-      find $1 \( -type d -name .git -prune \) -o -type f -print0 | xargs -0 sed -i "s/nixos/$2/g"
-    '';
   };
 
   # -----------------

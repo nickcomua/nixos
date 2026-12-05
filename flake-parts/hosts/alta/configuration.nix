@@ -148,7 +148,6 @@ in {
   };
 
   networking = {
-    hostName = "alta";
     interfaces = {
       end0.useDHCP = true;
       usb0 = {
@@ -172,22 +171,7 @@ in {
       internalInterfaces = ["usb0"];
       externalInterface = "end0";
     };
-    firewall = {
-      enable = true;
-      trustedInterfaces = ["usb0"];
-      allowedTCPPortRanges = [
-        {
-          from = 0;
-          to = 65535;
-        }
-      ];
-      allowedUDPPortRanges = [
-        {
-          from = 0;
-          to = 65535;
-        }
-      ];
-    };
+    firewall.enable = false;
   };
 
   environment = {

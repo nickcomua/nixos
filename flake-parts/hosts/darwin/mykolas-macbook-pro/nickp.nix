@@ -1,10 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  inputs,
-  ...
-}: {
+_: {
   imports = [
     ../../../modules/home-manager/darwin/common.nix
   ];

@@ -1,5 +1,5 @@
 # --- flake-parts/systems.nix
-{inputs, ...}: {
+_: {
   # All systems we support
   systems = [
     "x86_64-linux" # Main PC

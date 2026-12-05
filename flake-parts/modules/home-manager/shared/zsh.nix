@@ -51,7 +51,7 @@
         reload-nix() {
           if [[ "$OSTYPE" == "darwin"* ]]; then
             # macOS - use darwin-rebuild
-            darwin-rebuild switch --flake ~/.config/nix
+            darwin-rebuild switch --flake ~/.config/nixos
           elif [[ -f /etc/NIXOS ]]; then
             # NixOS
             if [[ -d ~/.config/nixos ]]; then

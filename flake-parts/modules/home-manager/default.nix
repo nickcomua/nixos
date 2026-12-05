@@ -6,13 +6,7 @@
   };
 
   config.flake.homeModules = {
-    shared = import ./shared;
-    shared-zsh = import ./shared/zsh.nix;
-    shared-packages = import ./shared/packages.nix;
-
-    darwin-common = import ./darwin/common.nix;
-    linux-common = import ./linux/common.nix;
-
+    shared = ./shared;
     nixarchy = ./nixarchy;
   };
 }

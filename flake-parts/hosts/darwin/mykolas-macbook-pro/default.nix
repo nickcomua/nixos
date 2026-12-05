@@ -1,10 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  inputs,
-  ...
-}: let
+{inputs, ...}: let
   sharedNix = import ../../../modules/_shared-nix.nix;
 in {
   imports = [
@@ -65,7 +59,6 @@ in {
       "gdal"
       "pdal"
       "cmake"
-      "bat"
       "git-delta"
       "glow"
 

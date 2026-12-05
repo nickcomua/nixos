@@ -1,9 +1,7 @@
 # NixOS home-manager config for user nick
 {
-  config,
   lib,
   pkgs,
-  inputs,
   ...
 }: {
   # Note: shared and Nixarchy modules are loaded automatically via sharedModules
@@ -13,11 +11,9 @@
     stateVersion = "24.05";
     username = "nick";
     homeDirectory = "/home/nick";
-    sessionVariables.BROWSER = "helium";
     packages = let
       keyring = import ./modules/bitwarden-keyring.nix {inherit lib pkgs;};
     in [
-      pkgs.brave
       pkgs.kubo
       (import ./modules/ipfs-desktop.nix {inherit pkgs;})
       keyring.bw

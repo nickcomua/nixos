@@ -1,10 +1,5 @@
 # Shared SSH client configuration for all systems
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}: let
+{pkgs, ...}: let
   # Alta's SSH entries log in as root (UID 0). %i expands to the local UID.
   localGpgExtraSocket =
     if pkgs.stdenv.hostPlatform.isLinux

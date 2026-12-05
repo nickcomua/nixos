@@ -65,14 +65,10 @@ in {
     ./modules/anywherelan.nix
     ./modules/waydroid.nix
     ./modules/rea-tools.nix
-    ./modules/voice-to-text-bot.nix
 
-    # Flake & program modules
+    # Flake modules
     inputs.determinate.nixosModules.default
     inputs.sops-nix.nixosModules.sops
-    ../../modules/_programs/whisper-transcribe
-    ../../modules/_programs/tradingview
-    ../../modules/_programs/grok-bot
   ];
 
   # bws 2.1.0 links against SQLite, omitted from the current nixpkgs recipe.
@@ -83,8 +79,6 @@ in {
       });
     })
   ];
-
-  nixpkgs.config.allowUnfree = true;
 
   # Nix settings - caches and experimental features
   nix.settings = {
@@ -99,8 +93,6 @@ in {
     defaultSopsFile = ../../../secrets.yaml;
     age.keyFile = "/home/nick/.config/sops/age/keys.txt";
     secrets = {
-      "gmail-push-token" = {};
-      "telegram-bot-token" = {};
       "BWS_ACCESS_TOKEN" = {
         owner = "nick";
         mode = "0400";
@@ -192,7 +184,6 @@ in {
       };
       pulse.enable = true;
     };
-    tailscale.enable = true;
     seatd.enable = true;
     # gnome-keyring owns org.freedesktop.secrets; stays secrets-only so gcr-ssh-agent owns SSH.
     gnome.gnome-keyring.enable = true;
@@ -263,7 +254,6 @@ in {
 
   # Programs
   programs = {
-    whisper-transcribe.enable = true;
     nix-ld = {
       enable = true;
       libraries = with pkgs; [
@@ -287,7 +277,6 @@ in {
     };
     kdeconnect.enable = true;
     zsh.enable = true;
-    firefox.enable = true;
     seahorse.enable = true;
     gnupg.agent = {
       enable = true;
@@ -340,9 +329,7 @@ in {
       sshfs
       yubioath-flutter
       kleopatra
-      floorp-bin
       inputs.delta.packages.${pkgs.stdenv.hostPlatform.system}.delta
-      inputs.horse-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
       (inputs.prismlauncher-cracked.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
         jdks = [jdk25 jdk21 jdk17 jdk8];
       })
@@ -350,7 +337,6 @@ in {
       bubblewrap
       fnm
       zellij
-      jujutsu
       iw
       pkg-config
       llvmPackages.bintools
@@ -361,7 +347,6 @@ in {
       libsecret
       telegram-desktop
       google-cloud-sdk
-      super-productivity
       discord
       bluetui
       pavucontrol
@@ -369,8 +354,6 @@ in {
       kdePackages.krdp
       kdePackages.ark
       kdePackages.partitionmanager
-      bitwarden-cli
-      secretspec
       sops
       openrazer-daemon
       polychromatic

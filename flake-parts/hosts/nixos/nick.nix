@@ -42,15 +42,9 @@
     "xdg-desktop-portal/hyprland-portals.conf".text = ''
       [preferred]
       default=hyprland;gtk
-      org.freedesktop.impl.portal.FileChooser=gnome
+      org.freedesktop.impl.portal.FileChooser=folio
       org.freedesktop.impl.portal.Secret=gnome-keyring
       org.freedesktop.impl.portal.RemoteDesktop=luminous
-    '';
-
-    # GNOME's portal disables file dialogs when a forced GDK backend fails.
-    "systemd/user/xdg-desktop-portal-gnome.service.d/file-picker.conf".text = ''
-      [Service]
-      UnsetEnvironment=GDK_BACKEND
     '';
 
     # Custom Omarchy agents plugin (tracks Claude, Codex, Fireworks, Grok, Muse).

@@ -1,0 +1,158 @@
+--- a/proton/vpn/cli/core/controller.py
++++ b/proton/vpn/cli/core/controller.py
+@@ -54,7 +54,7 @@
+ from proton.vpn.core.vpnconnector import VPNStateSubscriber, VPNConnection, VPNConnector
+ from proton.vpn.core.session_holder import ClientTypeMetadata
+ from proton.vpn.core.settings import Settings
+-from proton.vpn.session import ServerList
++from proton.vpn.session import ServerList, FREE_RESCOPE_FLAG
+ from proton.vpn.session.dataclasses.servers import Country
+ from proton.vpn.session.exceptions import SecurityKeyError
+ from proton.vpn.session.servers.country_codes import \
+@@ -404,18 +404,25 @@
+         if not self._api.is_user_logged_in():
+             raise AuthenticationRequiredError
+ 
++        logical_server = None
++        server_list = await self.get_updated_server_list()
++
++        # Free users may pick a free country, city or server, as the GUI lets
++        # them, unless Proton turns on the FreeRescope flag the GUI also checks.
++        # Server features (P2P, Secure Core, Tor, ...) still need a paid plan.
+         free_user = self.user_tier == 0
+-        requesting_paying_feature =\
+-            (server_name or country or city or features or random_server)
++        location_locked = bool(self._api.feature_flags.get(FREE_RESCOPE_FLAG))
++        requesting_paying_feature = features or (
++            location_locked and (server_name or country or city or random_server)
++        )
+         if free_user and requesting_paying_feature:
+             raise RequiresHigherTierError
+ 
+-        logical_server = None
+-        server_list = await self.get_updated_server_list()
+-
+         # server name takes precedence
+         if server_name:
+             logical_server = server_list.get_by_name(server_name)
++            if logical_server.tier > self.user_tier:
++                raise RequiresHigherTierError
+         else:
+             servers = server_list.logicals
+ 
+--- a/tests/unit/test_controller.py
++++ b/tests/unit/test_controller.py
+@@ -39,6 +39,7 @@
+ from proton.vpn.session.exceptions import \
+     SecurityKeyError, \
+     SecurityKeyNotFoundError
++from proton.vpn.session import ServerList
+ from proton.vpn.session.servers.types import LogicalServer, ServerFeatureEnum
+ 
+ 
+@@ -76,6 +77,9 @@
+     # mock free user tier
+     user_tier_property = PropertyMock(return_value=0)
+     type(api_mock).user_tier = user_tier_property
++    api_mock.refresher.get_up_to_date_server_list = AsyncMock()
++    # FreeRescope on: free users are locked to the fastest free server
++    api_mock.feature_flags.get.return_value = True
+ 
+     controller = Controller(params_mock, click_ctx_mock, api_mock)
+     with pytest.raises(RequiresHigherTierError):
+@@ -91,6 +95,9 @@
+     # mock free user tier
+     user_tier_property = PropertyMock(return_value=0)
+     type(api_mock).user_tier = user_tier_property
++    api_mock.refresher.get_up_to_date_server_list = AsyncMock()
++    # FreeRescope on: free users are locked to the fastest free server
++    api_mock.feature_flags.get.return_value = True
+ 
+     controller = Controller(params_mock, click_ctx_mock, api_mock)
+     with pytest.raises(RequiresHigherTierError):
+@@ -106,6 +113,9 @@
+     # mock free user tier
+     user_tier_property = PropertyMock(return_value=0)
+     type(api_mock).user_tier = user_tier_property
++    api_mock.refresher.get_up_to_date_server_list = AsyncMock()
++    # FreeRescope on: free users are locked to the fastest free server
++    api_mock.feature_flags.get.return_value = True
+ 
+     controller = Controller(params_mock, click_ctx_mock, api_mock)
+     with pytest.raises(RequiresHigherTierError):
+@@ -121,6 +131,9 @@
+     # mock free user tier
+     user_tier_property = PropertyMock(return_value=0)
+     type(api_mock).user_tier = user_tier_property
++    api_mock.refresher.get_up_to_date_server_list = AsyncMock()
++    # FreeRescope off: features still need a paid plan
++    api_mock.feature_flags.get.return_value = False
+ 
+     controller = Controller(params_mock, click_ctx_mock, api_mock)
+     with pytest.raises(RequiresHigherTierError):
+@@ -136,12 +149,65 @@
+     # mock free user tier
+     user_tier_property = PropertyMock(return_value=0)
+     type(api_mock).user_tier = user_tier_property
++    api_mock.refresher.get_up_to_date_server_list = AsyncMock()
++    # FreeRescope on: free users are locked to the fastest free server
++    api_mock.feature_flags.get.return_value = True
+ 
+     controller = Controller(params_mock, click_ctx_mock, api_mock)
+     with pytest.raises(RequiresHigherTierError):
+         await controller.find_logical_server(random_server=True)
+ 
+ 
++def _free_user_api_mock(logicals) -> Mock:
++    api_mock = Mock()
++    type(api_mock).user_tier = PropertyMock(return_value=0)
++    api_mock.feature_flags.get.return_value = False  # FreeRescope off
++    server_list = ServerList(user_tier=0, logicals=logicals)
++    api_mock.refresher.get_up_to_date_server_list = AsyncMock(return_value=server_list)
++    return api_mock
++
++
++def _logical(name, country, tier, score):
++    return LogicalServer({
++        "ID": name, "Name": name, "Tier": tier, "Status": 1, "Score": score,
++        "Load": 10, "Features": 0, "ExitCountry": country, "EntryCountry": country,
++        "City": None, "Servers": [{"ID": name, "Status": 1}],
++    })
++
++
++@pytest.mark.asyncio
++async def test_find_logical_server_picks_free_server_in_country_as_free_user():
++    api_mock = _free_user_api_mock([
++        _logical("PL#1", "PL", tier=2, score=1.0),
++        _logical("PL-FREE#2", "PL", tier=0, score=3.0),
++        _logical("NL-FREE#1", "NL", tier=0, score=2.0),
++    ])
++    controller = Controller(Mock(), Mock(), api_mock)
++
++    server = await controller.find_logical_server(country="PL")
++
++    assert server.name == "PL-FREE#2"
++
++
++@pytest.mark.asyncio
++async def test_find_logical_server_picks_free_server_by_name_as_free_user():
++    api_mock = _free_user_api_mock([_logical("PL-FREE#2", "PL", tier=0, score=3.0)])
++    controller = Controller(Mock(), Mock(), api_mock)
++
++    server = await controller.find_logical_server(server_name="PL-FREE#2")
++
++    assert server.name == "PL-FREE#2"
++
++
++@pytest.mark.asyncio
++async def test_find_logical_server_refuses_paid_server_by_name_as_free_user():
++    api_mock = _free_user_api_mock([_logical("PL#1", "PL", tier=2, score=1.0)])
++    controller = Controller(Mock(), Mock(), api_mock)
++
++    with pytest.raises(RequiresHigherTierError):
++        await controller.find_logical_server(server_name="PL#1")
++
++
+ @pytest.mark.asyncio
+ async def test_connect_disconnects_when_connection_fails():
+     api_mock = AsyncMock(spec=ProtonVPNAPI)

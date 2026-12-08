@@ -51,9 +51,9 @@
       url = "github:oxcl/nix-flake-helium-browser";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Local CI .deb replacing the upstream .deb fetched by the helium flake.
+    # Tree-tabs fork .deb replacing the upstream .deb fetched by the helium flake.
     helium-deb = {
-      url = "path:/home/nick/Documents/helium-all/helium-ci/helium-bin_0.20.1.1-1_amd64.deb";
+      url = "file+https://github.com/nickcomua/helium-linux/releases/download/0.22.7.1-tree-tabs/helium-bin_0.22.7.1-1_amd64.deb";
       flake = false;
     };
     prismlauncher-cracked = {

@@ -1,4 +1,4 @@
-# Helium browser backed by the local CI .deb flake input.
+# Helium browser backed by the tree-tabs fork .deb flake input.
 {
   inputs,
   pkgs,
@@ -6,8 +6,9 @@
 }: let
   # The Helium NixOS module calls `package.override { flags }`, which drops
   # overrideAttrs unless re-applied inside `override`.
-  withLocalDeb = pkg:
+  withForkDeb = pkg:
     pkg.overrideAttrs (_: {
+      version = "0.22.7.1";
       src = inputs.helium-deb;
     });
   base = pkgs.callPackage "${inputs.helium}/helium.nix" {};
@@ -17,9 +18,9 @@ in {
   programs.helium = {
     enable = true;
     package =
-      (withLocalDeb base)
+      (withForkDeb base)
       // {
-        override = args: withLocalDeb (base.override args);
+        override = args: withForkDeb (base.override args);
       };
   };
 }

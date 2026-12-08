@@ -55,6 +55,7 @@ in {
     ./modules/networking.nix
     ./modules/security.nix
     ./modules/helium.nix
+    ./modules/proton-vpn-cli.nix
     ./modules/apfs.nix
     ./modules/os-prober.nix
     ./modules/desktop-memory.nix
@@ -355,6 +356,7 @@ in {
       kdePackages.ark
       kdePackages.partitionmanager
       sops
+      libarchive # bsdtar
       openrazer-daemon
       polychromatic
       age

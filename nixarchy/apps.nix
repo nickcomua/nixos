@@ -30,7 +30,7 @@
     # chatgpt.enable = true;  #@ chatgpt  # unfree
     # claude-code.enable = true;  #@ claude-code  # unfree
     codex.enable = true; #@ codex
-    dictation.enable = true; #@ dictation
+    # dictation.enable = true;  #@ dictation
     # gemini-cli.enable = true;  #@ gemini-cli
     # grok-bot.enable = true;  #@ grok-bot  # unfree
     # hey-cli.enable = true;  #@ hey-cli

@@ -624,13 +624,13 @@
     "helium-deb": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-K+CY8EdNck0bHMSSWVzbOycC3CEbDcLDq6FnQ+o+5BM=",
-        "path": "/home/nick/Documents/helium-all/helium-ci/helium-bin_0.20.1.1-1_amd64.deb",
-        "type": "path"
+        "narHash": "sha256-ZMRxxOh6ipspkYoi0lAlUKn4tj2wnKT2sTs2VKsQfN8=",
+        "type": "file",
+        "url": "https://github.com/nickcomua/helium-linux/releases/download/0.22.7.1-tree-tabs/helium-bin_0.22.7.1-1_amd64.deb"
       },
       "original": {
-        "path": "/home/nick/Documents/helium-all/helium-ci/helium-bin_0.20.1.1-1_amd64.deb",
-        "type": "path"
+        "type": "file",
+        "url": "https://github.com/nickcomua/helium-linux/releases/download/0.22.7.1-tree-tabs/helium-bin_0.22.7.1-1_amd64.deb"
       }
     },
     "home-manager": {

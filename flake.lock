@@ -74,6 +74,18 @@
         "type": "github"
       }
     },
+    "awl-releases": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-BIcxXVbHv7dpxuYMLFHeurBLN3zCBwIeAHkIgz0FxQ0=",
+        "type": "file",
+        "url": "https://github.com/anywherelan/awl/releases.atom"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://github.com/anywherelan/awl/releases.atom"
+      }
+    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -2123,6 +2135,7 @@
     },
     "root": {
       "inputs": {
+        "awl-releases": "awl-releases",
         "delta": "delta",
         "determinate": "determinate",
         "devenv": "devenv",

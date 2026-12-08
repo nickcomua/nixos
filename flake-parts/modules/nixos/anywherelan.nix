@@ -1,21 +1,35 @@
-{pkgs, ...}: let
-  releases = {
-    x86_64-linux = {
-      arch = "amd64";
-      hash = "sha256-/hoATKngUMq/4ViuM8agdg2J5NutqnNaCWYEKoy9D/c=";
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}: let
+  arch =
+    {
+      x86_64-linux = "amd64";
+      aarch64-linux = "arm64";
+    }.${
+      pkgs.stdenv.hostPlatform.system
     };
-    aarch64-linux = {
-      arch = "arm64";
-      hash = "sha256-see8lnoDaXvXmUFOzsyg3+CgIy42K5OXkYr+4YZVeEA=";
-    };
-  };
-  release = releases.${pkgs.stdenv.hostPlatform.system};
+
+  # Newest release = first <entry> of the locked release feed.
+  feed = builtins.readFile inputs.awl-releases;
+  latest = builtins.head (lib.splitString "</entry>" (builtins.elemAt (builtins.split "<entry>" feed) 2));
+  capture = what: regex: let
+    found = builtins.split regex latest;
+  in
+    if builtins.length found > 1
+    then builtins.head (builtins.elemAt found 1)
+    else throw "awl: no ${what} in the latest entry of the awl-releases feed";
+
+  version = capture "version" "Repository/[0-9]+/v([0-9][^<]*)</id>";
+  file = "awl-linux-${arch}-v${version}.tar.gz";
   awl = pkgs.stdenvNoCC.mkDerivation {
     pname = "awl";
-    version = "0.20.0";
+    inherit version;
     src = pkgs.fetchurl {
-      url = "https://github.com/anywherelan/awl/releases/download/v0.20.0/awl-linux-${release.arch}-v0.20.0.tar.gz";
-      inherit (release) hash;
+      url = "https://github.com/anywherelan/awl/releases/download/v${version}/${file}";
+      sha256 = capture "SHA-256 for ${file}" "([0-9a-f]{64})  ${lib.escapeRegex file}";
     };
     sourceRoot = ".";
     dontConfigure = true;
@@ -28,8 +42,8 @@
     meta = {
       description = "Decentralized peer-to-peer mesh VPN";
       homepage = "https://github.com/anywherelan/awl";
-      license = pkgs.lib.licenses.mpl20;
-      platforms = builtins.attrNames releases;
+      license = lib.licenses.mpl20;
+      platforms = ["x86_64-linux" "aarch64-linux"];
       mainProgram = "awl";
     };
   };
@@ -37,8 +51,13 @@ in {
   environment.systemPackages = [awl];
   boot.kernelModules = ["tun"];
 
-  # Allow paired awl peers to reach all services listening on the VPN interface.
-  networking.firewall.trustedInterfaces = ["awl0"];
+  networking.firewall = {
+    # Allow paired awl peers to reach all services listening on the VPN interface.
+    trustedInterfaces = ["awl0"];
+    # awl's peer-to-peer listener (TCP, and UDP for QUIC), so peers can dial in directly.
+    allowedTCPPorts = [4363];
+    allowedUDPPorts = [4363];
+  };
 
   systemd.services.awl = {
     description = "Anywherelan peer-to-peer mesh VPN";

@@ -31,6 +31,12 @@
       url = "file+file:///dev/null";
       flake = false;
     };
+    # awl release feed: only changes on a new release, so `nix flake update`
+    # bumps awl. Its notes carry the SHA-256 of each binary.
+    awl-releases = {
+      url = "file+https://github.com/anywherelan/awl/releases.atom";
+      flake = false;
+    };
 
     # --- NIXOS (MAIN PC) ---
     nixarchy = {

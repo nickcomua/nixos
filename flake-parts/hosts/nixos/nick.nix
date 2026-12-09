@@ -19,6 +19,9 @@
       keyring.bw
       keyring.bws
       keyring.secretspec
+      # Client for alta's Attic cache. Log in with the bws secret ATTIC_TOKEN:
+      #   attic login alta https://cache.kaminazuma.com "$(bws secret get c3403550-78d3-4fdf-843e-b51a015f0377 --output json | jq -r .value)"
+      pkgs.attic-client
     ];
   };
 

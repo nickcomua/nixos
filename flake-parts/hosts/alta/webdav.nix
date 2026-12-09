@@ -29,8 +29,10 @@ in {
       "x-systemd.device-bound"
       "uid=988"
       "gid=982"
-      "fmask=0177"
-      "dmask=0077"
+      # Group access for atticd, which stores the binary cache on this drive
+      # too (attic.nix). exFAT has one owner and mode for every file.
+      "fmask=0117"
+      "dmask=0007"
       "nosuid"
       "nodev"
       "noexec"
@@ -76,6 +78,7 @@ in {
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_UUID}=="69BC-736E", TAG+="systemd", ENV{SYSTEMD_WANTS}+="webdav.service"
   '';
-  # Keep this private: no public tunnel is configured for WebDAV.
+  # LAN clients may use port 8080 directly; from the internet, WebDAV is
+  # only reachable through nginx at webdav.kaminazuma.com (public-services.nix).
   networking.firewall.interfaces.end0.allowedTCPPorts = [8080];
 }

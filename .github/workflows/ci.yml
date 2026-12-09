@@ -7,16 +7,22 @@ on:
 permissions:
   contents: write
 
+# Nix binary cache: Attic on alta (flake-parts/hosts/alta/attic.nix). Pulling
+# is public; pushing uses the ATTIC_TOKEN secret.
+env:
+  ATTIC_CACHE: https://cache.kaminazuma.com/nickcomua
+  ATTIC_PUBLIC_KEY: "nickcomua:Jm9A/GR24HZdL8kAsbjZgki0f3+Kn/41oKp4YrWcQPQ="
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
-      - uses: cachix/cachix-action@v16
         with:
-          name: nickcomua
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          extra-conf: |
+            extra-substituters = ${{ env.ATTIC_CACHE }}
+            extra-trusted-public-keys = ${{ env.ATTIC_PUBLIC_KEY }}
       - name: Check formatting
         run: nix fmt -- --check .
       - name: Lint with statix
@@ -37,12 +43,20 @@ jobs:
           swap-storage: true
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
-      - uses: cachix/cachix-action@v16
         with:
-          name: nickcomua
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          extra-conf: |
+            extra-substituters = ${{ env.ATTIC_CACHE }}
+            extra-trusted-public-keys = ${{ env.ATTIC_PUBLIC_KEY }}
+      - name: Record store contents
+        run: nix path-info --all > "$RUNNER_TEMP/store-before"
       - name: Build NixOS (x86_64-linux)
         run: nix build .#nixosConfigurations.nixos.config.system.build.toplevel --no-link
+      - name: Push new store paths to Attic
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+        run: .github/attic-push.sh "$RUNNER_TEMP/store-before"
 
   build-alta:
     runs-on: ubuntu-24.04-arm
@@ -59,12 +73,20 @@ jobs:
           swap-storage: true
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
-      - uses: cachix/cachix-action@v16
         with:
-          name: nickcomua
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          extra-conf: |
+            extra-substituters = ${{ env.ATTIC_CACHE }}
+            extra-trusted-public-keys = ${{ env.ATTIC_PUBLIC_KEY }}
+      - name: Record store contents
+        run: nix path-info --all > "$RUNNER_TEMP/store-before"
       - name: Build Alta
         run: nix build .#nixosConfigurations.alta.config.system.build.toplevel --no-link --max-jobs 8
+      - name: Push new store paths to Attic
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+        run: .github/attic-push.sh "$RUNNER_TEMP/store-before"
 
   build-macos:
     runs-on: macos-latest
@@ -72,12 +94,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
-      - uses: cachix/cachix-action@v16
         with:
-          name: nickcomua
-          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          extra-conf: |
+            extra-substituters = ${{ env.ATTIC_CACHE }}
+            extra-trusted-public-keys = ${{ env.ATTIC_PUBLIC_KEY }}
+      - name: Record store contents
+        run: nix path-info --all > "$RUNNER_TEMP/store-before"
       - name: Build macOS (aarch64-darwin)
         run: nix build .#darwinConfigurations.Mykolas-MacBook-Pro.system --no-link
+      - name: Push new store paths to Attic
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
+        run: .github/attic-push.sh "$RUNNER_TEMP/store-before"
 
   # Promotion jobs - push main → stable branches when builds pass
   promote-nixos:

@@ -24,10 +24,13 @@ in {
         RemoteForward = gpgRemoteForward;
         LocalForward = "33143 localhost:33143";
       };
+      # Over the awl mesh VPN, which connects directly over the LAN when both
+      # ends are at home and through NAT traversal or a relay elsewhere.
+      # Without awl, ssh.kaminazuma.com also reaches alta (the router forwards
+      # port 22, flake-parts/hosts/alta/router.nix).
       "alta" = {
-        hostname = "ssh.kaminazuma.com";
+        hostname = "alta.awl";
         user = "root";
-        proxyCommand = "${pkgs.cloudflared}/bin/cloudflared access ssh --hostname %h";
         forwardAgent = true;
         forwardX11 = true;
         forwardX11Trusted = true;

@@ -30,6 +30,9 @@ in {
     ./webdav.nix
     ./tobii.nix
     ./t3code.nix
+    ./router.nix
+    ./public-services.nix
+    ./attic.nix
     ../../modules/nixos/anywherelan.nix
     inputs.sops-nix.nixosModules.sops
     # TODO: determinate-nix tests fail in CI - re-enable when upstream fixes it

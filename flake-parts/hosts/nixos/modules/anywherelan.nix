@@ -1,4 +1,8 @@
-{pkgs, ...}: let
+{
+  lib,
+  pkgs,
+  ...
+}: let
   desktop = pkgs.makeDesktopItem {
     name = "anywherelan";
     desktopName = "Anywherelan";
@@ -15,4 +19,10 @@ in {
   environment.etc."NetworkManager/dnsmasq.d/awl.conf".text = ''
     server=/awl/127.0.0.66
   '';
+
+  # Alta's Attic cache over awl (flake-parts/hosts/alta/attic.nix): directly
+  # over the LAN at home. Listed before its public address
+  # (https://cache.kaminazuma.com/nickcomua, same signing key), which Nix
+  # falls back to when awl cannot reach alta.
+  nix.settings.substituters = lib.mkBefore ["http://alta.awl/nickcomua"];
 }

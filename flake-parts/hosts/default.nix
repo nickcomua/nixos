@@ -37,6 +37,8 @@
             };
             networking.hostName = hostName;
           }
+          # homeRouter.* options (router port forwards, DHCP reservation), collected by flake-parts/router.
+          ../modules/nixos/home-router.nix
           ./${hostName}
         ]
         ++ extraModules

@@ -127,24 +127,6 @@ in {
         exit 1
       '';
     };
-
-    cloudflared-services = {
-      description = "Cloudflare Tunnel for hosted services";
-      after = ["network-online.target"];
-      wants = ["network-online.target"];
-      wantedBy = ["multi-user.target"];
-      serviceConfig = {
-        ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run --token-file %d/tunnel-token";
-        LoadCredential = "tunnel-token:/var/lib/cloudflared/vaultwarden.token";
-        Restart = "on-failure";
-        RestartSec = "5s";
-        DynamicUser = true;
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectHome = true;
-        ProtectSystem = "strict";
-      };
-    };
   };
 
   networking = {

@@ -28,13 +28,40 @@
     exec ${pkgs.bws}/bin/bws "$@"
   '';
 in {
-  boot.loader = {
-    systemd-boot.enable = true;
-    # Do not depend on netcup's firmware keeping NVRAM boot entries. bootctl
-    # also installs the removable fallback EFI/BOOT/BOOTAA64.EFI, which the
-    # firmware boots when it has no entry.
-    efi.canTouchEfiVariables = false;
+  boot = {
+    loader = {
+      systemd-boot.enable = true;
+      # Do not depend on netcup's firmware keeping NVRAM boot entries. bootctl
+      # also installs the removable fallback EFI/BOOT/BOOTAA64.EFI, which the
+      # firmware boots when it has no entry.
+      efi.canTouchEfiVariables = false;
+    };
+    kernel.sysctl = {
+      # Prefer compressing cold anonymous pages into zram before evicting hot
+      # executable/page-cache pages (prevents page-fault thrashing livelocks).
+      "vm.swappiness" = 100;
+      # Optimal for zram and SSDs: avoid wasteful multi-page swap readahead.
+      "vm.page-cluster" = 0;
+      "vm.watermark_boost_factor" = 0;
+      "vm.watermark_scale_factor" = 125;
+    };
   };
+
+  # Two-tier swap on 15.5 GiB RAM: fast compressed zram first, spilling to a
+  # 16 GiB ext4 swapfile only when zram fills.
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+    priority = 100;
+  };
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 16 * 1024; # 16 GiB
+      priority = 10;
+    }
+  ];
 
   # netcup assigns static addresses (no DHCP). Match the NIC by MAC so the
   # interface name does not matter.
@@ -54,6 +81,24 @@ in {
   services = {
     qemuGuest.enable = true;
     cliproxyapi.enable = true;
+    # Proactive per-process OOM killer: acts before RAM + swap exhaustion causes
+    # page-cache thrashing. Uses --sort-by-rss so high-oom_score_adj small
+    # processes do not distract from multi-GiB build processes, and --ignore so
+    # delta/delta-app and core host daemons are never killed while runaway child
+    # builds inside delta-runner.service still can be.
+    earlyoom = {
+      enable = true;
+      freeMemThreshold = 10;
+      freeMemKillThreshold = 5;
+      freeSwapThreshold = 20;
+      freeSwapKillThreshold = 10;
+      reportInterval = 0;
+      extraArgs = [
+        "--sort-by-rss"
+        "--ignore"
+        "^(delta|delta-app|sshd|awl|cliproxyapi|nix-daemon|systemd|systemd-journal|systemd-network|systemd-resolve|systemd-logind|systemd-timesyn|systemd-udevd|dbus-broker|dbus-broker-lau|nsncd|qemu-ga)$"
+      ];
+    };
     openssh = {
       enable = true;
       settings = {
@@ -90,7 +135,13 @@ in {
       ];
     }
   ];
-  nix.settings.trusted-users = ["dev"]; # merged with the default ["root"]
+  nix.settings = {
+    trusted-users = ["dev"]; # merged with the default ["root"]
+    # Cap concurrent Nix builds on this 15.5 GiB / 8 vCPU host (2 x 4 = 8 vCPUs)
+    # so parallel Rust/Node derivations do not exhaust RAM.
+    max-jobs = 2;
+    cores = 4;
+  };
 
   # Same Delta (delta.dev) package as nixos, plus git, gh, bubblewrap, bws, and
   # the cliproxyapi CLI (for manual OAuth logins under the cliproxyapi user).
@@ -104,6 +155,10 @@ in {
   ];
 
   systemd = {
+    # Replace idle cgroup-based systemd-oomd with per-process earlyoom above
+    # (cgroup killing would terminate delta-runner along with any runaway child).
+    oomd.enable = false;
+
     network.networks."10-wan" = {
       matchConfig.MACAddress = "c6:24:89:c6:5c:14";
       address = [
@@ -118,12 +173,34 @@ in {
     };
 
     services = {
+      # Keep VPN and API proxy alive alongside Delta under memory pressure.
+      awl.serviceConfig = {
+        OOMScoreAdjust = -800;
+        MemoryLow = "128M";
+      };
+
       # Keep /var/lib/cliproxyapi/config.yaml mutable on the host (it holds API
       # keys and can be edited via the management UI) instead of regenerating it
       # on every restart. Skip cleanly if the host hasn't been provisioned yet.
       cliproxyapi = {
         preStart = lib.mkForce "";
         unitConfig.ConditionPathExists = "/var/lib/cliproxyapi/config.yaml";
+        serviceConfig = {
+          OOMScoreAdjust = -500;
+          MemoryLow = "192M";
+        };
+      };
+
+      # Deprioritize Nix builds relative to Delta/infrastructure and throttle
+      # before they crowd out the whole host; OOMPolicy=continue keeps the
+      # daemon up if an individual build worker is OOM-killed.
+      nix-daemon.serviceConfig = {
+        Nice = 10;
+        CPUWeight = 50;
+        IOWeight = 50;
+        OOMScoreAdjust = 200;
+        OOMPolicy = "continue";
+        MemoryHigh = "12G";
       };
 
       # Keep this VPS online as a Delta personal runner ("copcake"), using the
@@ -146,6 +223,15 @@ in {
           WorkingDirectory = "/home/dev";
           Restart = "always";
           RestartSec = 5;
+          # Priority 1 service: protect delta-runner from kernel OOM and
+          # memory-reclaim starvation without using -1000 (which child builds
+          # would inherit and become unkillable). OOMPolicy=continue prevents a
+          # killed child process from taking down the runner itself.
+          OOMScoreAdjust = -500;
+          OOMPolicy = "continue";
+          MemoryLow = "512M";
+          CPUWeight = 200;
+          IOWeight = 200;
         };
       };
     };

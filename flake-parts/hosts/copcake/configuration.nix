@@ -154,6 +154,9 @@ in {
     config.services.cliproxyapi.package
   ];
 
+  # Allow running prebuilt dynamically linked Linux binaries (e.g. Claude Code).
+  programs.nix-ld.enable = true;
+
   systemd = {
     # Replace idle cgroup-based systemd-oomd with per-process earlyoom above
     # (cgroup killing would terminate delta-runner along with any runaway child).

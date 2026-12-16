@@ -60,6 +60,11 @@ in {
         disable-publishing = false;
         disable-user-service-publishing = false;
         publish-addresses = true;
+        # Keep the link-local fe80:: address out of IPv4 answers. The desktop
+        # reflects IPv4 mDNS onto its Wi-Fi hotspot, where that address is
+        # unreachable and makes clients try a dead IPv6 route to alta.local.
+        # LAN clients still get it over IPv6 mDNS.
+        publish-aaaa-on-ipv4 = false;
       };
     };
     resolved.enable = true;
@@ -205,16 +210,8 @@ in {
       password = "     ";
     };
     extraUsers = {
-      alta.openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHwmEAgq2ywgSznk9GKaXlcE8X/+dfX4HKdR1BL/5C0R cactus-maintenance"
-        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIEuxsuGRgSwuYMG6qnRfp6PtKJeqiodnoBZfWjr60cVrAAAACnNzaDpiYWNrdXA= mykola.korniichuk.ua@gmail.com"
-        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBrifBZCQY/7CMq0ilnotbmiwL19La8YEklFFgi+Q6QDAAAACHNzaDptYWlu mykola.korniichuk.ua@gmail.com"
-      ];
-      root.openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHwmEAgq2ywgSznk9GKaXlcE8X/+dfX4HKdR1BL/5C0R cactus-maintenance"
-        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIEuxsuGRgSwuYMG6qnRfp6PtKJeqiodnoBZfWjr60cVrAAAACnNzaDpiYWNrdXA= mykola.korniichuk.ua@gmail.com"
-        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBrifBZCQY/7CMq0ilnotbmiwL19La8YEklFFgi+Q6QDAAAACHNzaDptYWlu mykola.korniichuk.ua@gmail.com"
-      ];
+      alta.openssh.authorizedKeys.keys = import ../../modules/_ssh-keys.nix;
+      root.openssh.authorizedKeys.keys = import ../../modules/_ssh-keys.nix;
     };
   };
 

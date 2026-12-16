@@ -1,9 +1,10 @@
 # AGENTS.md
 
-Multi-system Nix flake (`flake-parts`) managing three hosts:
+Multi-system Nix flake (`flake-parts`) managing four hosts:
 
 - `nixos` (`x86_64-linux`) — main NixOS desktop with home-manager and Determinate Nix
 - `alta` (`aarch64-linux`) — headless ARM server (no home-manager; Determinate Nix disabled pending upstream CI fix)
+- `copcake` (`aarch64-linux`) — netcup ARM VPS running SSH, awl, QEMU guest agent, a Delta runner (as user `dev`, passwordless sudo), CLIProxyAPI, and bws (token via sops with the SSH host key); installed with nixos-anywhere + disko, reached as `root@copcake.awl`
 - `Mykolas-MacBook-Pro` (`aarch64-darwin`) — macOS with `nix-darwin`, home-manager, and Determinate Nix (`nix.enable = false`)
 
 ## Commands

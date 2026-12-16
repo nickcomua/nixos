@@ -19,6 +19,11 @@
       url = "https://flakehub.com/f/Mic92/sops-nix/0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Declarative disk layout, used by nixos-anywhere to partition copcake.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     determinate = {
       url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -59,7 +64,7 @@
     };
     # Tree-tabs fork .deb replacing the upstream .deb fetched by the helium flake.
     helium-deb = {
-      url = "file+https://github.com/nickcomua/helium-linux/releases/download/0.22.7.1-tree-tabs/helium-bin_0.22.7.1-1_amd64.deb";
+      url = "file+https://github.com/nickcomua/helium-linux/releases/download/0.23.0.1-tree-tabs/helium-bin_0.23.0.1-1_amd64.deb";
       flake = false;
     };
     prismlauncher-cracked = {

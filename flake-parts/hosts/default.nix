@@ -127,6 +127,15 @@ in {
           extraOverlays = [];
         }
     );
+
+    # Copcake - netcup ARM VPS (aarch64): SSH and awl only
+    copcake = withSystem "aarch64-linux" (
+      args:
+        mkHost args "copcake" {
+          withHomeManager = false;
+          extraOverlays = [];
+        }
+    );
   };
 
   flake.darwinConfigurations = {

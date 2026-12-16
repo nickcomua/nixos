@@ -8,7 +8,7 @@
   # overrideAttrs unless re-applied inside `override`.
   withForkDeb = pkg:
     pkg.overrideAttrs (_: {
-      version = "0.22.7.1";
+      version = "0.23.0.1";
       src = inputs.helium-deb;
     });
   base = pkgs.callPackage "${inputs.helium}/helium.nix" {};

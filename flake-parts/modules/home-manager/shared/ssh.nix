@@ -37,6 +37,13 @@ in {
         RemoteForward = gpgRemoteForward;
         LocalForward = "33143 localhost:33143";
       };
+      # netcup VPS (flake-parts/hosts/copcake), over awl. Without awl it is
+      # also reachable at root@152.53.64.197. No agent or X11 forwarding to a
+      # public server.
+      "copcake" = {
+        hostname = "copcake.awl";
+        user = "root";
+      };
     };
   };
 

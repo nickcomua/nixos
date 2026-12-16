@@ -32,6 +32,13 @@
         [[ "$(nmcli -g GENERAL.CONNECTION device show ${wifi} 2>/dev/null || true)" == "${connection}" ]]
       }
 
+      hotspot_connected() {
+        local state
+        hotspot_active || return 1
+        state="$(nmcli -g GENERAL.STATE device show ${wifi} 2>/dev/null || true)"
+        [[ "$state" == 100* ]]
+      }
+
       # The AX210 starts in the world domain, where 5 GHz is listen-only.
       # Channel 149 becomes usable after the firmware hears a beacon and sets NL.
       country_allows_ap() {
@@ -45,7 +52,7 @@
         if ! ethernet_up; then
           return 0
         fi
-        if hotspot_active; then
+        if hotspot_connected; then
           return 0
         fi
         while (( attempt < 15 )); do
@@ -141,12 +148,15 @@ in {
             if [[ "$1" != "${ethernet}" ]]; then
               exit 0
             fi
+            # NetworkManager serializes dispatcher scripts and waits for them
+            # before finishing device activation; running nmcli synchronously
+            # here deadlocks wlp6s0 in IP_CHECK until nmcli's 90 s timeout.
             case "$2" in
               up|dhcp4-change)
-                ${lib.getExe hotspot} up
+                ${pkgs.systemd}/bin/systemctl --no-block start ethernet-hotspot.service
                 ;;
               down)
-                ${lib.getExe hotspot} down
+                ${pkgs.systemd}/bin/systemctl --no-block restart ethernet-hotspot.service
                 ;;
             esac
           '';
@@ -178,6 +188,12 @@ in {
     };
   };
 
+  # mDNS is link-local, so hotspot clients on ${subnet} cannot resolve LAN
+  # names such as alta.local or discover LAN services. Relay mDNS between the
+  # hotspot and Ethernet. Avahi skips point-to-point links, so the awl0 mesh
+  # is not reflected into.
+  services.avahi.settings.reflector.enable-reflector = true;
+
   systemd = {
     services = {
       wifi-hotspot-psk = {
@@ -204,30 +220,18 @@ in {
         wants = ["wifi-hotspot-psk.service"];
       };
 
+      # Single serialized oneshot triggered at boot, by the retry timer (the
+      # AX210 often has no regulatory country code yet at boot), and
+      # asynchronously by the NetworkManager dispatcher.
       ethernet-hotspot = {
-        description = "Start the Wi-Fi hotspot when ${ethernet} is connected";
+        description = "Sync the Wi-Fi hotspot with ${ethernet}";
         wantedBy = ["multi-user.target"];
         after = [
           "NetworkManager.service"
           "NetworkManager-ensure-profiles.service"
           "wifi-hotspot-psk.service"
         ];
-        wants = [
-          "NetworkManager-ensure-profiles.service"
-          "wifi-hotspot-psk.service"
-        ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          ExecStart = "${lib.getExe hotspot} sync";
-        };
-      };
-
-      # The boot oneshot often runs before the firmware has a country code, and the
-      # dispatcher gives up after that. Keep reconciling until the access point is up.
-      ethernet-hotspot-retry = {
-        description = "Retry the Ethernet Wi-Fi hotspot";
-        after = ["NetworkManager.service"];
+        unitConfig.StartLimitIntervalSec = 0;
         serviceConfig = {
           Type = "oneshot";
           ExecStart = "${lib.getExe hotspot} sync";
@@ -238,6 +242,7 @@ in {
     timers.ethernet-hotspot-retry = {
       wantedBy = ["timers.target"];
       timerConfig = {
+        Unit = "ethernet-hotspot.service";
         OnBootSec = "20s";
         OnUnitActiveSec = "20s";
         AccuracySec = "5s";

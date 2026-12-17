@@ -144,11 +144,16 @@ in {
   ];
   nix.settings = {
     trusted-users = ["dev"]; # merged with the default ["root"]
-    # At most two Nix builds at once on this 15.5 GiB / 8 vCPU host, but let
-    # each use all 8 cores so a lone long build does not leave half the machine
-    # idle. nix-daemon's MemoryHigh, CPUWeight and Nice (below) keep builds from
-    # crowding out T3, Delta and the host daemons.
-    max-jobs = 2;
+    # No cap on concurrent builds: a fixed job count leaves the host idle on
+    # small derivations and still cannot bound memory (max-jobs counts per
+    # client, so two agents building at once already doubled it). Memory is the
+    # real risk, and nix-daemon's cgroup (below) handles it: MemoryHigh pushes
+    # builds into swap, MemoryMax / MemorySwapMax kill a build process inside
+    # the cgroup before builds can take the RAM and swap that T3, Delta and the
+    # host daemons need, and CPUWeight / Nice keep the builds' CPU share low.
+    # Each build may use all 8 cores; oversubscribing the CPU only slows the
+    # builds themselves.
+    max-jobs = "auto";
     cores = 8;
   };
 
@@ -204,8 +209,12 @@ in {
       };
 
       # Deprioritize Nix builds relative to Delta/infrastructure and throttle
-      # before they crowd out the whole host; OOMPolicy=continue keeps the
-      # daemon up if an individual build worker is OOM-killed.
+      # before they crowd out the whole host. Above MemoryHigh the kernel
+      # reclaims and swaps builds out. Once builds reach MemoryMax of RAM (of
+      # 15.5 GiB) and MemorySwapMax of swap (about the size of zram, of 23.8 GiB
+      # in all), the cgroup's own OOM killer kills the largest build process, so
+      # a runaway set of builds fails instead of taking the T3 Code server with
+      # it. OOMPolicy=continue keeps the daemon up when that happens.
       nix-daemon.serviceConfig = {
         Nice = 10;
         CPUWeight = 50;
@@ -213,6 +222,8 @@ in {
         OOMScoreAdjust = 200;
         OOMPolicy = "continue";
         MemoryHigh = "12G";
+        MemoryMax = "14G";
+        MemorySwapMax = "8G";
       };
 
       # Keep this VPS online as a Delta personal runner ("copcake"), using the

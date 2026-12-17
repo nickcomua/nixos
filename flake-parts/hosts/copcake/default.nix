@@ -13,6 +13,7 @@ in {
     ./hardware-configuration.nix
     ./configuration.nix
     ./t3code.nix
+    ./cargo-jobserver.nix
     ../../modules/nixos/anywherelan.nix
     inputs.sops-nix.nixosModules.sops
   ];

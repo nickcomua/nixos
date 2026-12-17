@@ -1,19 +1,22 @@
 ---
 name: merge
-description: Validates, commits, rebases, and lands changes directly to origin/main in the nixos repository. Use when merging or landing changes via Delta's Merge button or `/merge`.
-metadata:
-  delta-action: land
+description: Validates, commits, rebases, and lands changes directly to main of github.com/nickcomua/nixos. Use when merging or landing changes, or when the user runs `/merge`.
 ---
 
-# Merge changes into `origin/main`
+# Merge changes into `main`
 
-Validate the current workspace changes, commit and rebase them onto `origin/main`, push directly to `origin/main`, verify the commit on the remote, and report the outcome with Delta's `report-landed` skill.
+Validate the current workspace changes, commit and rebase them onto the GitHub remote's `main`, push directly to `main`, verify the commit on the remote, and report the outcome in plain prose.
 
 ## Constraints
 
-- Use `git` directly (not `jj`) inside Delta worktrees so commits and pushes stay consistent with Delta's Git-backed worktree state.
+- Use `git` directly (not `jj`) so commits and pushes stay consistent with the Git checkout's state.
 - Always prefix Git commands that may open an editor (`commit`, `rebase`, `merge`, `tag`) with `GIT_EDITOR=true `.
-- Never push to the `local` backlink remote — always push to `origin` (`https://github.com/nickcomua/nixos`).
+- Do not assume the GitHub remote is called `origin`. Find the remote whose URL points at `github.com/nickcomua/nixos` and use it everywhere below as `$REMOTE`:
+  ```sh
+  REMOTE=$(git remote -v | awk '$2 ~ /github\.com[:\/]nickcomua\/nixos(\.git)?$/ && $3 == "(push)" {print $1; exit}')
+  echo "$REMOTE"
+  ```
+  If no remote matches, stop and report failure. Never push to any other remote.
 - Never force-push `main`.
 - Never run `sudo nixos-rebuild switch` or `darwin-rebuild switch`; applying the configuration to a live machine is a separate step.
 - Always pass `.` to `nix fmt` (`nix fmt -- --check .` and `nix fmt .`) because `formatter = pkgs.alejandra` in `flake-parts/formatter.nix` reads stdin and hangs if invoked without a path.
@@ -22,11 +25,11 @@ Validate the current workspace changes, commit and rebase them onto `origin/main
 
 1. Fetch the latest default branch and inspect workspace state:
    ```sh
-   git fetch origin main
+   git fetch "$REMOTE" main
    git --no-optional-locks status
-   git log --oneline origin/main..HEAD
+   git log --oneline "$REMOTE/main..HEAD"
    ```
-2. If there are no uncommitted changes and `origin/main..HEAD` is empty, stop and inform the user in ordinary prose that there is nothing new to merge (do not emit `<land-result>` for a no-op).
+2. If there are no uncommitted changes and `$REMOTE/main..HEAD` is empty, stop and tell the user that there is nothing new to merge.
 3. Review modified and untracked files before staging:
    - Abort and report failure if any plaintext secret, private key (e.g., `keys.txt`, `*.key`, `.env` with credentials), or stray build symlink (`result`, `result-*`) would be committed.
    - `secrets.yaml` is encrypted with sops-nix and is safe to commit only when it remains sops-encrypted (contains a top-level `sops:` metadata block).
@@ -53,7 +56,7 @@ Run checks aligned with `.github/workflows/ci.yml` and `flake-parts/desktop-chec
    Fix or stop on any blocking `statix` error that would fail CI's `check` job.
 
 3. **Flake evaluation (affected hosts):**
-   Determine which hosts are affected by the diff against `origin/main` (staged + unstaged + commits ahead) and evaluate each affected host:
+   Determine which hosts are affected by the diff against `$REMOTE/main` (staged + unstaged + commits ahead) and evaluate each affected host:
    - **NixOS (`nixos`)** — evaluate when `flake.nix`, `flake.lock`, `flake-parts/hosts/default.nix`, `flake-parts/hosts/nixos/**`, `flake-parts/modules/_shared-nix.nix`, `flake-parts/modules/nixos/**`, `flake-parts/modules/home-manager/**`, or `flake-parts/modules/_programs/**` changed:
      ```sh
      nix eval .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath
@@ -88,10 +91,10 @@ Run checks aligned with `.github/workflows/ci.yml` and `flake-parts/desktop-chec
    ```sh
    GIT_EDITOR=true git commit -m "<concise summary>"
    ```
-2. Fetch and rebase onto the latest `origin/main`:
+2. Fetch and rebase onto the latest `$REMOTE/main`:
    ```sh
-   git fetch origin main
-   GIT_EDITOR=true git rebase origin/main
+   git fetch "$REMOTE" main
+   GIT_EDITOR=true git rebase "$REMOTE/main"
    ```
 3. If rebase hits a conflict:
    - Only resolve trivial, unambiguous conflicts; after resolving, re-run Step 2 verification before pushing.
@@ -99,22 +102,22 @@ Run checks aligned with `.github/workflows/ci.yml` and `flake-parts/desktop-chec
 
 ## 4. Push and Verify
 
-1. Push the rebased commits directly to `origin/main`:
+1. Push the rebased commits directly to `main`:
    ```sh
-   git push origin HEAD:main
+   git push "$REMOTE" HEAD:main
    ```
-2. If the push is rejected as non-fast-forward because `origin/main` moved, fetch and rebase onto `origin/main` again (re-verifying if any files changed during rebase) and retry up to 2 times.
-3. Verify the commit reached `origin/main`:
+2. If the push is rejected as non-fast-forward because `$REMOTE/main` moved, fetch and rebase onto `$REMOTE/main` again (re-verifying if any files changed during rebase) and retry up to 2 times.
+3. Verify the commit reached `main`:
    ```sh
    git rev-parse HEAD
-   git ls-remote origin refs/heads/main
+   git ls-remote "$REMOTE" refs/heads/main
    ```
    Confirm the remote SHA matches `HEAD`.
-4. Do not wait for the cross-platform GitHub Actions builds (`build-nixos`, `build-alta`, `build-macos`) to finish; CI will run asynchronously and update `stable-nixos`, `stable-alta`, and `stable-darwin` on success.
+4. Do not wait for the GitHub Actions host builds (`build-nixos`, `build-alta`) to finish; CI will run asynchronously and update `stable-nixos` and `stable-alta` on success.
 
 ## 5. Report Result
 
-Load the built-in `report-landed` skill and follow its exact `<land-result>` specification:
+Report in plain prose:
 
-- **On verified push to `origin/main`:** emit `<land-result>` with `outcome="landed"`, `target="main"`, `target-url="https://github.com/nickcomua/nixos/tree/main"`, `commit="<short-sha>"`, and `commit-url="https://github.com/nickcomua/nixos/commit/<short-sha>"`. Omit `ci-status` and `ci-url` unless you actually observed a completed CI outcome (never invent a status or URL).
-- **On a blocking failure:** emit `<land-result outcome="failed" target="main">` with a concise body explaining the blocker and any action needed from the user.
+- **On verified push to `main`:** the landed commit's short SHA and its URL (`https://github.com/nickcomua/nixos/commit/<sha>`), and the CI state you actually observed for that commit (for example "CI running: <run URL>", or a completed result with its run URL). If you did not look at CI, say so. Never invent a status or URL.
+- **On a blocking failure:** say that nothing was landed, explain the blocker concisely, and name any action needed from the user.

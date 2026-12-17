@@ -27,7 +27,7 @@ nix eval .#darwinConfigurations.Mykolas-MacBook-Pro.system.drvPath
 nix build .#nixosConfigurations.nixos.config.system.build.toplevel --no-link
 ```
 
-VCS is **Jujutsu (`jj`)** (`jj status`, `jj commit -m "..."`, `jj git push`), except inside Git-backed Delta worktrees where the `merge` skill applies.
+VCS is **Jujutsu (`jj`)** (`jj status`, `jj commit -m "..."`, `jj git push`), except when landing with the `merge` skill (`/merge`), which uses `git`.
 
 ## Conventions
 

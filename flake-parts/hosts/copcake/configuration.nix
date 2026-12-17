@@ -84,8 +84,11 @@ in {
     # Proactive per-process OOM killer: acts before RAM + swap exhaustion causes
     # page-cache thrashing. Uses --sort-by-rss so high-oom_score_adj small
     # processes do not distract from multi-GiB build processes, and --ignore so
-    # delta/delta-app and core host daemons are never killed while runaway child
-    # builds inside delta-runner.service still can be.
+    # the T3 Code server (t3, t3-resource-mon), delta/delta-app and core host
+    # daemons are never killed while runaway child builds under them still can
+    # be. With --sort-by-rss, --prefer counts compilers, linkers and the JVM
+    # (Gradle) as 3 GiB larger than they are, so a build is killed before the
+    # agent that started it, and --avoid counts claude as 3 GiB smaller.
     earlyoom = {
       enable = true;
       freeMemThreshold = 10;
@@ -95,8 +98,12 @@ in {
       reportInterval = 0;
       extraArgs = [
         "--sort-by-rss"
+        "--prefer"
+        "^(rustc|cc1|cc1plus|cc1obj|clang|clang[+][+]|ld|ld[.]bfd|ld[.]gold|ld[.]lld|lld|mold|java)$"
+        "--avoid"
+        "^claude$"
         "--ignore"
-        "^(delta|delta-app|sshd|awl|cliproxyapi|nix-daemon|systemd|systemd-journal|systemd-network|systemd-resolve|systemd-logind|systemd-timesyn|systemd-udevd|dbus-broker|dbus-broker-lau|nsncd|qemu-ga)$"
+        "^(t3|t3-resource-mon|delta|delta-app|sshd|awl|cliproxyapi|nix-daemon|systemd|systemd-journal|systemd-network|systemd-resolve|systemd-logind|systemd-timesyn|systemd-udevd|dbus-broker|dbus-broker-lau|nsncd|qemu-ga)$"
       ];
     };
     openssh = {
@@ -137,10 +144,12 @@ in {
   ];
   nix.settings = {
     trusted-users = ["dev"]; # merged with the default ["root"]
-    # Cap concurrent Nix builds on this 15.5 GiB / 8 vCPU host (2 x 4 = 8 vCPUs)
-    # so parallel Rust/Node derivations do not exhaust RAM.
+    # At most two Nix builds at once on this 15.5 GiB / 8 vCPU host, but let
+    # each use all 8 cores so a lone long build does not leave half the machine
+    # idle. nix-daemon's MemoryHigh, CPUWeight and Nice (below) keep builds from
+    # crowding out T3, Delta and the host daemons.
     max-jobs = 2;
-    cores = 4;
+    cores = 8;
   };
 
   # Same Delta (delta.dev) package as nixos, plus git, gh, bubblewrap, bws, and

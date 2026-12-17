@@ -71,6 +71,46 @@ in {
       '';
     };
 
+    # Keep the T3 server alive under memory pressure; its agents and their
+    # builds are what should go. T3's own unit sets OOMScoreAdjust=100, and a
+    # user unit cannot go below its manager's value, so root lowers the score
+    # of the server's processes (launcher, server, process launcher, resource
+    # monitor) and re-checks every few seconds to catch restarts and updates.
+    # Agents are unaffected: T3 starts each one in a scope that raises its own
+    # oom_score_adj to 300, and earlyoom ignores t3 by name (configuration.nix).
+    services.t3code-oom-protect = {
+      description = "Protect the T3 Code server from the OOM killer";
+      wantedBy = ["multi-user.target"];
+      after = ["user@1000.service"];
+      path = [pkgs.coreutils];
+      serviceConfig = {
+        Restart = "always";
+        RestartSec = 5;
+        OOMScoreAdjust = -900;
+        MemoryMax = "32M";
+      };
+      script = ''
+        cg=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/t3code.service
+        while true; do
+          if [ -r "$cg/cgroup.procs" ]; then
+            while read -r pid; do
+              comm=$(cat "/proc/$pid/comm" 2>/dev/null) || continue
+              case "$comm" in
+                t3 | t3-resource-mon) ;;
+                *) continue ;;
+              esac
+              adj=$(cat "/proc/$pid/oom_score_adj" 2>/dev/null) || continue
+              if [ "$adj" != -900 ]; then
+                echo -900 > "/proc/$pid/oom_score_adj" 2>/dev/null \
+                  && echo "set oom_score_adj -900 on $pid ($comm, was $adj)"
+              fi
+            done < "$cg/cgroup.procs"
+          fi
+          sleep 5
+        done
+      '';
+    };
+
     timers.t3code-update = {
       description = "Update the T3 Code server daily";
       wantedBy = ["timers.target"];

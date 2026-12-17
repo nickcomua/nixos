@@ -1,5 +1,5 @@
 # Copcake: netcup ARM VPS (aarch64, 152.53.64.197). Runs OpenSSH, awl, QEMU
-# guest agent, Delta, CLIProxyAPI, and bws. Installed over its Debian image with nixos-anywhere:
+# guest agent, Delta, T3 Code, CLIProxyAPI, and bws. Installed over its Debian image with nixos-anywhere:
 #   nix run github:nix-community/nixos-anywhere -- --flake .#copcake \
 #     --generate-hardware-config nixos-generate-config \
 #     ./flake-parts/hosts/copcake/hardware-configuration.nix root@152.53.64.197
@@ -12,6 +12,7 @@ in {
     ./disk-config.nix
     ./hardware-configuration.nix
     ./configuration.nix
+    ./t3code.nix
     ../../modules/nixos/anywherelan.nix
     inputs.sops-nix.nixosModules.sops
   ];

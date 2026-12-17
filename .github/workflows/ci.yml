@@ -88,26 +88,7 @@ jobs:
           ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
         run: .github/attic-push.sh "$RUNNER_TEMP/store-before"
 
-  build-macos:
-    runs-on: macos-latest
-    needs: check
-    steps:
-      - uses: actions/checkout@v4
-      - uses: DeterminateSystems/nix-installer-action@main
-        with:
-          extra-conf: |
-            extra-substituters = ${{ env.ATTIC_CACHE }}
-            extra-trusted-public-keys = ${{ env.ATTIC_PUBLIC_KEY }}
-      - name: Record store contents
-        run: nix path-info --all > "$RUNNER_TEMP/store-before"
-      - name: Build macOS (aarch64-darwin)
-        run: nix build .#darwinConfigurations.Mykolas-MacBook-Pro.system --no-link
-      - name: Push new store paths to Attic
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        env:
-          ATTIC_TOKEN: ${{ secrets.ATTIC_TOKEN }}
-        run: .github/attic-push.sh "$RUNNER_TEMP/store-before"
+  # macOS CI (build-macos, promote-darwin) is off at the user's request.
 
   # Promotion jobs - push main → stable branches when builds pass
   promote-nixos:
@@ -141,18 +122,18 @@ jobs:
   # Notification job - runs after all builds complete or fail
   notify:
     runs-on: ubuntu-latest
-    needs: [build-nixos, build-alta, build-macos]
+    needs: [build-nixos, build-alta]
     if: always()  # Run even if builds fail
     steps:
       - name: Determine CI status
         id: status
         run: |
-          if [[ "${{ needs.build-nixos.result }}" == "success" && "${{ needs.build-alta.result }}" == "success" && "${{ needs.build-macos.result }}" == "success" ]]; then
+          if [[ "${{ needs.build-nixos.result }}" == "success" && "${{ needs.build-alta.result }}" == "success" ]]; then
             echo "status=success" >> $GITHUB_OUTPUT
-            echo "message=✅ All builds passed: nixos, alta, macos" >> $GITHUB_OUTPUT
+            echo "message=✅ All builds passed: nixos, alta" >> $GITHUB_OUTPUT
           else
             echo "status=failure" >> $GITHUB_OUTPUT
-            echo "message=❌ Build failures: nixos=${{ needs.build-nixos.result }}, alta=${{ needs.build-alta.result }}, macos=${{ needs.build-macos.result }}" >> $GITHUB_OUTPUT
+            echo "message=❌ Build failures: nixos=${{ needs.build-nixos.result }}, alta=${{ needs.build-alta.result }}" >> $GITHUB_OUTPUT
           fi
           
       - name: Send webhook notification
@@ -171,17 +152,3 @@ jobs:
               \"run_url\": \"${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\",
               \"timestamp\": \"$(date -Iseconds)\"
             }" || echo "Webhook notification failed"
-
-  promote-darwin:
-    runs-on: ubuntu-latest
-    needs: build-macos
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Promote to stable-darwin
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git push origin HEAD:stable-darwin --force-with-lease

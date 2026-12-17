@@ -35,4 +35,4 @@ VCS is **Jujutsu (`jj`)** (`jj status`, `jj commit -m "..."`, `jj git push`), ex
 - **Home-manager loading**: `flake-parts/hosts/default.nix` auto-loads all `flake.homeModules` (from `flake-parts/modules/home-manager/default.nix`) plus `sops` into NixOS hosts with `withHomeManager = true`. Darwin hosts do **not** auto-load `flake.homeModules`; each user config under `flake-parts/hosts/darwin/<host>/<user>.nix` imports its own modules explicitly.
 - **Shared Nix caches**: configured once in `flake-parts/modules/_shared-nix.nix` and imported by all hosts.
 - **Secrets (`sops-nix`)**: encrypted in `secrets.yaml` using keys in `.sops.yaml` (edit with `sops secrets.yaml`). Never commit plaintext secrets or `~/.config/sops/age/keys.txt`.
-- **CI (`.github/workflows/ci.yml`)**: runs `nix fmt -- --check .`, `statix`, and host builds; successful `main` builds promote to `stable-nixos`, `stable-alta`, and `stable-darwin`.
+- **CI (`.github/workflows/ci.yml`)**: runs `nix fmt -- --check .`, `statix`, and host builds; successful `main` builds promote to `stable-nixos` and `stable-alta`. macOS CI (`build-macos`, `promote-darwin`) is off at the user's request.

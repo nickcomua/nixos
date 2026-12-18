@@ -157,6 +157,11 @@ in {
     cores = 8;
   };
 
+  # Put ~/.local/bin on PATH for login shells, non-interactive SSH (PAM), and
+  # systemd user services so dev's self-updated binaries (t3, claude, etc.) work
+  # everywhere without shadowing /run/wrappers/bin.
+  environment.sessionVariables.PATH = ["$HOME/.local/bin"];
+
   # Same Delta (delta.dev) package as nixos, plus git, gh, bubblewrap, bws, and
   # the cliproxyapi CLI (for manual OAuth logins under the cliproxyapi user).
   environment.systemPackages = [

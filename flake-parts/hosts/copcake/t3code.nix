@@ -7,8 +7,8 @@
 # update restarts the server; T3 then resumes the threads that were running.
 #
 # Reach it at http://copcake.awl:3773 (the firewall trusts only awl0). Pair a
-# device with `ssh dev@copcake.awl .local/bin/t3 pair`, then replace the public
-# IP in the printed link with copcake.awl: t3 advertises the blocked address.
+# device with `ssh dev@copcake.awl t3 pair`, then replace the public IP in the
+# printed link with copcake.awl: t3 advertises the blocked address.
 {
   lib,
   pkgs,
@@ -28,7 +28,35 @@
     "/nix/var/nix/profiles/default/bin"
     "/run/current-system/sw/bin"
   ];
+
+  # Expose the self-updated launcher on the system PATH so `t3` also works from
+  # root shells and services with the default system PATH (e.g. delta-runner).
+  # As root, drop to dev so commands target dev's running server and never leave
+  # root-owned files in /home/dev/.t3.
+  t3Bin = pkgs.writeShellScriptBin "t3" ''
+    t3=/home/dev/.local/bin/t3
+    if [ ! -x "$t3" ]; then
+      echo "t3 is not installed yet (run: systemctl start t3code-update)" >&2
+      exit 1
+    fi
+    if [ "$(${lib.getExe' pkgs.coreutils "id"} -u)" -eq 0 ]; then
+      if ! ${lib.getExe' pkgs.util-linux "runuser"} -u dev -- ${lib.getExe' pkgs.coreutils "test"} -r . -a -x .; then
+        cd /home/dev
+      fi
+      exec ${lib.getExe' pkgs.util-linux "runuser"} -u dev -- \
+        ${lib.getExe' pkgs.coreutils "env"} \
+          HOME=/home/dev \
+          XDG_RUNTIME_DIR=/run/user/1000 \
+          DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+          T3CODE_HOME="''${T3CODE_HOME:-/home/dev/.t3}" \
+          PATH="${path}" \
+          "$t3" "$@"
+    fi
+    exec "$t3" "$@"
+  '';
 in {
+  environment.systemPackages = [t3Bin];
+
   systemd = {
     # Drop-in for T3's own unit, which inherits the user manager's PATH. That
     # lacks ~/.local/bin, where claude is installed.

@@ -47,8 +47,8 @@ in {
     };
   };
 
-  # Two-tier swap on 15.5 GiB RAM: fast compressed zram first, spilling to a
-  # 16 GiB ext4 swapfile only when zram fills.
+  # Two-tier swap on 62.6 GiB RAM: fast compressed zram (31.3 GiB) first,
+  # spilling to a 16 GiB ext4 swapfile only when zram fills.
   zramSwap = {
     enable = true;
     algorithm = "zstd";
@@ -151,10 +151,10 @@ in {
     # builds into swap, MemoryMax / MemorySwapMax kill a build process inside
     # the cgroup before builds can take the RAM and swap that T3, Delta and the
     # host daemons need, and CPUWeight / Nice keep the builds' CPU share low.
-    # Each build may use all 8 cores; oversubscribing the CPU only slows the
-    # builds themselves.
+    # Each build may use all cores (0 = as many as the host has);
+    # oversubscribing the CPU only slows the builds themselves.
     max-jobs = "auto";
-    cores = 8;
+    cores = 0;
   };
 
   # Put ~/.local/bin on PATH for login shells, non-interactive SSH (PAM), and
@@ -216,19 +216,20 @@ in {
       # Deprioritize Nix builds relative to Delta/infrastructure and throttle
       # before they crowd out the whole host. Above MemoryHigh the kernel
       # reclaims and swaps builds out. Once builds reach MemoryMax of RAM (of
-      # 15.5 GiB) and MemorySwapMax of swap (about the size of zram, of 23.8 GiB
-      # in all), the cgroup's own OOM killer kills the largest build process, so
-      # a runaway set of builds fails instead of taking the T3 Code server with
-      # it. OOMPolicy=continue keeps the daemon up when that happens.
+      # 62.6 GiB, leaving about 14 GiB for T3, agents and host daemons) and
+      # MemorySwapMax of swap (half of zram, of 47.3 GiB in all), the cgroup's
+      # own OOM killer kills the largest build process, so a runaway set of
+      # builds fails instead of taking the T3 Code server with it.
+      # OOMPolicy=continue keeps the daemon up when that happens.
       nix-daemon.serviceConfig = {
         Nice = 10;
         CPUWeight = 50;
         IOWeight = 50;
         OOMScoreAdjust = 200;
         OOMPolicy = "continue";
-        MemoryHigh = "12G";
-        MemoryMax = "14G";
-        MemorySwapMax = "8G";
+        MemoryHigh = "40G";
+        MemoryMax = "48G";
+        MemorySwapMax = "16G";
       };
 
       # Keep this VPS online as a Delta personal runner ("copcake"), using the

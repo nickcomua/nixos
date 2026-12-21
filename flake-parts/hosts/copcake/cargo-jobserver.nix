@@ -1,14 +1,14 @@
 # One machine-wide pool of cargo jobs, shared by every cargo build run by dev
 # (agents, terminals, ssh). Without it, each worktree is capped at `jobs = 2`
-# (~/.local/bin/cargo-worktree-folder), so a lone build uses 2 of 8 cores.
+# (~/.local/bin/cargo-worktree-folder), so a lone build uses 2 of 16 cores.
 #
 # cargo joins a GNU make jobserver named by CARGO_MAKEFLAGS and then ignores its
 # own -j / `jobs`; each cargo also has one implicit token, so N cargos run up to
-# 8 + N jobs. If the FIFO is missing, cargo warns and falls back to its own
+# 16 + N jobs. If the FIFO is missing, cargo warns and falls back to its own
 # `jobs`. CARGO_MAKEFLAGS rather than MAKEFLAGS, so plain make is untouched.
 #
 # A killed cargo or rustc (agent timeouts, earlyoom, cgroup OOM) never returns
-# its tokens. The service below therefore refills the pool to 8 whenever no
+# its tokens. The service below therefore refills the pool to 16 whenever no
 # other process has the FIFO open: a client holding a token keeps it open, so
 # at that moment every token must be back.
 #
@@ -20,7 +20,7 @@
 }: let
   dir = "/run/cargo-jobserver";
   fifo = "${dir}/fifo";
-  tokens = 8;
+  tokens = 16; # one per core
   makeflags = "-j --jobserver-auth=fifo:${fifo}";
 in {
   # Login and interactive shells, and new agent sessions, which take their

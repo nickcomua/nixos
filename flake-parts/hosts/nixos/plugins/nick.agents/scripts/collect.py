@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""Collect Grok and Muse subscription records for the nick.agents panel.
+"""Collect the Grok subscription record for the nick.agents panel.
 
-Subscription limits come from the vendors' own CLIs:
+Subscription limits come from the vendor's own CLI: the `_x.ai/billing`
+extension on `grok agent stdio` (ACP).
 
-* Grok: the `_x.ai/billing` extension on `grok agent stdio` (ACP).
-* Muse: `usage/read` / `usage/changed` on `muse serve` (MSP). A fresh
-  server has observed nothing, so the collector first tries `usage/read`
-  after `session/start` and only then spends one minimal turn.
+Token history is read from Hermes' local session database because the
+subscription is normally driven through Hermes on this machine.
 
-Token history is read from Hermes' local session database because both
-subscriptions are normally driven through Hermes on this machine.
-
-Usage: collect.py <grok|muse> [--force] [--limits-only]
+Usage: collect.py grok [--force] [--limits-only]
 """
 
 from __future__ import annotations
@@ -21,13 +17,11 @@ import datetime as dt
 import json
 import os
 import queue
-import random
 import shutil
 import sqlite3
 import subprocess
 import threading
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -38,13 +32,6 @@ AGENTS = {
         "model_prefix": "grok-",
         "cache_seconds": 180,
         "auth_help": "Run `grok login`, then refresh this panel.",
-    },
-    "muse": {
-        "name": "Muse (Meta AI)",
-        "provider": "meta-ai",
-        "model_prefix": "muse-",
-        "cache_seconds": 1800,
-        "auth_help": "Run `muse`, sign in if prompted, then refresh this panel.",
     },
 }
 
@@ -218,22 +205,6 @@ def find_executable(name: str, fallbacks: list[Path]) -> str:
     return name
 
 
-def uuid7() -> str:
-    milliseconds = int(time.time() * 1000) % (2**48)
-    value = (
-        (milliseconds << 80)
-        | (0x7 << 76)
-        | (random.getrandbits(12) << 64)
-        | (0b10 << 62)
-        | random.getrandbits(62)
-    )
-    return str(uuid.UUID(int=value))
-
-
-def iso_from_ms(milliseconds: int) -> str:
-    return dt.datetime.fromtimestamp(milliseconds / 1000, dt.timezone.utc).isoformat()
-
-
 def probe_grok() -> dict[str, Any]:
     executable = find_executable(
         "grok", [Path.home() / ".local/bin/grok", Path.home() / ".grok/bin/grok"]
@@ -278,114 +249,6 @@ def probe_grok() -> dict[str, Any]:
     return {"limits": limits, "tierLabel": str(result.get("subscription_tier") or "")}
 
 
-def muse_usage_limits(usage: dict[str, Any]) -> list[dict[str, Any]]:
-    limits: list[dict[str, Any]] = []
-    window = usage.get("window") or {}
-    if window:
-        duration = int(window.get("windowDurationMins") or 300)
-        if duration == 300:
-            label = "Session (5-hour)"
-        elif duration % 60 == 0:
-            label = f"Session ({duration // 60}-hour)"
-        else:
-            label = f"Session ({duration} min)"
-        limits.append(
-            {
-                "label": label,
-                "title": "Session",
-                "percent": float(window.get("usedPercent") or 0) / 100.0,
-                "resetsAt": iso_from_ms(int(window.get("resetsAtMs") or 0)),
-            }
-        )
-    weekly = usage.get("weekly") or {}
-    if weekly:
-        limits.append(
-            {
-                "label": "Weekly",
-                "title": "Weekly",
-                "percent": float(weekly.get("usedPercent") or 0) / 100.0,
-                "resetsAt": iso_from_ms(int(weekly.get("resetsAtMs") or 0)),
-            }
-        )
-    return limits
-
-
-def probe_muse() -> dict[str, Any]:
-    executable = find_executable("muse", [Path.home() / ".local/bin/muse"])
-    client = RpcClient([executable, "serve"])
-    try:
-        client.send(
-            {
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "initialize",
-                "params": {
-                    "clientInfo": {"name": "nick_agents", "title": "My Agents", "version": "1.0.0"}
-                },
-            }
-        )
-        client.wait_for(1, 60)
-        client.send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
-        client.send(
-            {
-                "jsonrpc": "2.0",
-                "id": 2,
-                "method": "session/start",
-                "params": {"commandId": uuid7()},
-            }
-        )
-        started = client.wait_for(2, 90)
-        session = (started.get("result") or {}).get("session") or {}
-        session_id = session.get("sessionId") or session.get("id")
-        if not session_id:
-            raise RuntimeError("muse session/start returned no session id")
-
-        client.send({"jsonrpc": "2.0", "id": 3, "method": "usage/read", "params": {}})
-        read = client.wait_for(3, 45)
-        usage = (read.get("result") or {}).get("usage")
-
-        if not usage:
-            client.send(
-                {
-                    "jsonrpc": "2.0",
-                    "id": 4,
-                    "method": "turn/start",
-                    "params": {
-                        "commandId": uuid7(),
-                        "sessionId": session_id,
-                        "input": [{"type": "text", "text": "Reply with exactly: ok"}],
-                        "reasoningEffort": "none",
-                    },
-                }
-            )
-            client.wait_for(4, 180)
-            deadline = time.time() + 120
-            while time.time() < deadline and not usage:
-                for note in client.notifications:
-                    if note.get("method") == "usage/changed":
-                        usage = note.get("params")
-                if usage:
-                    break
-                try:
-                    line = client.messages.get(timeout=min(5, max(0.1, deadline - time.time())))
-                    message = json.loads(line)
-                    if message.get("method") == "usage/changed":
-                        usage = message.get("params")
-                    elif message.get("method"):
-                        client.notifications.append(message)
-                except queue.Empty:
-                    pass
-            if not usage:
-                client.send({"jsonrpc": "2.0", "id": 5, "method": "usage/read", "params": {}})
-                read = client.wait_for(5, 45)
-                usage = (read.get("result") or {}).get("usage")
-        if not usage:
-            raise RuntimeError("muse did not report subscription usage")
-    finally:
-        client.close()
-    return {"limits": muse_usage_limits(usage), "tierLabel": ""}
-
-
 def cache_path(agent_id: str) -> Path:
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     return base / "nick.agents" / f"{agent_id}-limits.json"
@@ -416,7 +279,7 @@ def collect_limits(agent_id: str, force: bool) -> tuple[list[dict[str, Any]], st
     if cached and not force and now - float(cached.get("fetchedAt") or 0) < cfg["cache_seconds"]:
         return cached.get("limits") or [], str(cached.get("tierLabel") or ""), "", False
     try:
-        fresh = probe_grok() if agent_id == "grok" else probe_muse()
+        fresh = probe_grok()
         payload = {"fetchedAt": now, **fresh}
         save_cache(agent_id, payload)
         return fresh.get("limits") or [], str(fresh.get("tierLabel") or ""), "", False

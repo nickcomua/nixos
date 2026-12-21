@@ -50,7 +50,7 @@
       org.freedesktop.impl.portal.RemoteDesktop=luminous
     '';
 
-    # Custom Omarchy agents plugin (tracks Claude, Codex, Fireworks, Grok, Muse).
+    # Custom Omarchy agents plugin (tracks Claude, Codex, Fireworks, Grok).
     "omarchy/plugins/nick.agents".source = ./plugins/nick.agents;
   };
 

@@ -43,8 +43,8 @@ its own the first time a scan finds usage. Drop it with
 Each agent is one JSON record in `~/.local/state/omarchy/agents/usage/`,
 written by this plugin's `scripts/update-usage`. That script runs Omarchy's
 first-party `omarchy-agent-usage-<agent>` collectors for Claude Code, Codex,
-and Fireworks, plus this plugin's own `scripts/collect.py` collectors for
-Grok and Muse; the widget invokes it on its refresh timer and whenever you
+and Fireworks, plus this plugin's own `scripts/collect.py` collector for
+Grok; the widget invokes it on its refresh timer and whenever you
 ask for a refresh, and picks up any record that lands in the directory.
 Agent marks resolve by convention from `assets/<id>.svg`, with an optional
 `assets/<id>-light.svg` twin if the mark needs a dark variant for light
@@ -56,12 +56,8 @@ surfaces.
 | `codex` | The Codex app-server RPC | native Codex CLI session files (plus pi and opencode sessions) |
 | `fireworks` | Estimated prepaid balance: configured funding minus rated account costs | Fireworks billing API, grouped by day and model for the last 30 days |
 | `grok` | SuperGrok credit window from the Grok CLI's `_x.ai/billing` ACP extension | Hermes session usage (`xai-oauth`) |
-| `muse` | Session (5-hour) and weekly windows from the Muse CLI's MSP `usage/read` / `usage/changed` | Hermes session usage (`meta-ai`) |
 
-The Muse server has observed nothing until a turn runs, so its collector
-first tries `usage/read` after `session/start` and only then spends one
-minimal turn; the result is cached for 30 minutes. The Grok collector needs
-no session at all and is cached for 3 minutes.
+The Grok collector needs no session and is cached for 3 minutes.
 
 Claude limits need a signed-in CLI; without credentials the panel says so and
 falls back to local stats only. A non-default Claude directory is honored via

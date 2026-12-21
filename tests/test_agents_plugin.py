@@ -22,10 +22,10 @@ def load_collector():
 
 
 class AgentsPluginTests(unittest.TestCase):
-    def test_manifest_enables_all_five_providers(self):
+    def test_manifest_enables_all_four_providers(self):
         manifest = json.loads((PLUGIN / "manifest.json").read_text())
         providers = manifest["barWidget"]["defaults"]["providers"]
-        self.assertEqual(set(providers), {"claude", "codex", "fireworks", "grok", "muse"})
+        self.assertEqual(set(providers), {"claude", "codex", "fireworks", "grok"})
         self.assertTrue(all(spec["enabled"] for spec in providers.values()))
 
     def test_main_uses_plugin_owned_update_script(self):
@@ -39,20 +39,8 @@ class AgentsPluginTests(unittest.TestCase):
 
     def test_scripts_parse(self):
         collect = load_collector()
-        self.assertEqual(set(collect.AGENTS), {"grok", "muse"})
+        self.assertEqual(set(collect.AGENTS), {"grok"})
         subprocess.run(["bash", "-n", str(PLUGIN / "scripts/update-usage")], check=True)
-
-    def test_muse_limits_follow_cli_contract(self):
-        collect = load_collector()
-        limits = collect.muse_usage_limits(
-            {
-                "window": {"usedPercent": 39, "resetsAtMs": 1792435082000, "windowDurationMins": 300},
-                "weekly": {"usedPercent": 48, "resetsAtMs": 1792972800000},
-            }
-        )
-        self.assertEqual([limit["title"] for limit in limits], ["Session", "Weekly"])
-        self.assertEqual([limit["percent"] for limit in limits], [0.39, 0.48])
-        self.assertTrue(all(limit["resetsAt"].endswith("+00:00") for limit in limits))
 
     def test_hermes_stats_are_split_by_provider(self):
         collect = load_collector()
@@ -81,11 +69,9 @@ class AgentsPluginTests(unittest.TestCase):
             conn.commit()
             conn.close()
             grok = collect.collect_stats(db, "grok")
-            muse = collect.collect_stats(db, "muse")
         self.assertEqual(grok["totalPrompts"], 2)
         self.assertEqual(grok["modelUsage"]["grok-4"]["outputTokens"], 25)
-        self.assertEqual(muse["totalPrompts"], 3)
-        self.assertNotIn("grok-4", muse["modelUsage"])
+        self.assertNotIn("muse-wonder-1.0", grok["modelUsage"])
 
 
 if __name__ == "__main__":

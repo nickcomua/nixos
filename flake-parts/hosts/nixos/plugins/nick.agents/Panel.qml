@@ -55,7 +55,7 @@ Panel {
     selectedProviderId = providers[wrapped].providerId
   }
 
-  // Chips share one row, so long display names ("Muse (Meta AI)") overflow
+  // Chips share one row, so long display names overflow
   // their cell and clip. Chips use the short mark; the hero keeps full name.
   function providerShortName(provider) {
     if (!provider) return ""
@@ -63,7 +63,6 @@ Panel {
     case "claude": return "Claude"
     case "codex": return "Codex"
     case "grok": return "Grok"
-    case "muse": return "Muse"
     default: return String(provider.providerName || "")
     }
   }

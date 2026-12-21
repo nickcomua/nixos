@@ -2,8 +2,8 @@
 # Regenerate usage records for this plugin.
 #
 # Claude Code, Codex, and Fireworks still use Omarchy's first-party
-# collectors from $OMARCHY_PATH/bin. Grok and Muse use the collectors in
-# this plugin because upstream does not ship collectors for them. Nothing
+# collectors from $OMARCHY_PATH/bin. Grok uses the collector in
+# this plugin because upstream does not ship one for it. Nothing
 # in the Omarchy tree is modified.
 
 set -u
@@ -51,7 +51,7 @@ wanted() {
 
 collector_for() {
   case "$1" in
-  grok | muse) printf '%s/collect.py %s\n' "$SCRIPT_DIR" "$1" ;;
+  grok) printf '%s/collect.py %s\n' "$SCRIPT_DIR" "$1" ;;
   *)
     if [[ -n ${OMARCHY_PATH:-} && -x $OMARCHY_PATH/bin/omarchy-agent-usage-$1 ]]; then
       printf '%s\n' "$OMARCHY_PATH/bin/omarchy-agent-usage-$1"
@@ -78,7 +78,7 @@ collect() {
 }
 
 pids=()
-for agent in claude codex fireworks grok muse; do
+for agent in claude codex fireworks grok; do
   wanted "$agent" || continue
   read -r -a command <<<"$(collector_for "$agent")"
   (( ${#command[@]} > 0 )) || continue

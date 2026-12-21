@@ -145,7 +145,7 @@ Item {
 
   // This clone owns its update path: scripts/update-usage beside this file
   // runs Omarchy's first-party collectors for Claude Code, Codex, and
-  // Fireworks, plus this plugin's own Grok and Muse collectors. The Omarchy
+  // Fireworks, plus this plugin's own Grok collector. The Omarchy
   // tree itself is never patched.
   readonly property string updateScriptPath: decodeURIComponent(
     Qt.resolvedUrl("scripts/update-usage").toString().replace(/^file:\/\//, ""))

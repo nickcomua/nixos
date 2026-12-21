@@ -61,6 +61,7 @@ in {
     ./modules/desktop-memory.nix
     ./modules/gpg-signing.nix
     ./modules/ssh-connection-reuse.nix
+    ./modules/ssh-server.nix
     ./modules/iphone-usb-share.nix
     ./modules/wifi-hotspot.nix
     ./modules/anywherelan.nix

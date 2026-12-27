@@ -14,6 +14,7 @@ in {
     ./configuration.nix
     ./t3code.nix
     ./cargo-jobserver.nix
+    ./sccache.nix
     ../../modules/nixos/anywherelan.nix
     inputs.sops-nix.nixosModules.sops
   ];

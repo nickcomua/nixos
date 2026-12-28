@@ -71,6 +71,11 @@
       url = "github:Diegiwg/PrismLauncher-Cracked";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Reverse-engineering MCP server and CLI for coding agents.
+    rea = {
+      url = "github:morluto/rea";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     # --- ALTA (ARM LINUX) ---
     vscode-server.url = "github:nix-community/nixos-vscode-server";

@@ -2153,6 +2153,26 @@
         "type": "github"
       }
     },
+    "rea": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798478422,
+        "narHash": "sha256-R3UkF6kUOWZv3/g5CTxr70nLUJynqBabhnWZL4Ni3xo=",
+        "owner": "morluto",
+        "repo": "rea",
+        "rev": "f8002142d03adcf8a5d65dba0a371dbeeb5de618",
+        "type": "github"
+      },
+      "original": {
+        "owner": "morluto",
+        "repo": "rea",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "awl-releases": "awl-releases",
@@ -2174,6 +2194,7 @@
         "nixarchy": "nixarchy",
         "nixpkgs": "nixpkgs_2",
         "prismlauncher-cracked": "prismlauncher-cracked",
+        "rea": "rea",
         "sops-nix": "sops-nix",
         "ssd-doda-bot": "ssd-doda-bot",
         "vscode-server": "vscode-server"

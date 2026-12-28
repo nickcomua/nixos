@@ -361,7 +361,8 @@ in {
       openrazer-daemon
       polychromatic
       age
-      proton-vpn
+      # Its Python metadata is named proton-vpn-gtk-app, which fails nixpkgs' name check.
+      (proton-vpn.overridePythonAttrs {dontCheckPythonMetadata = true;})
       qbittorrent
       vlcTsTolerant
     ];

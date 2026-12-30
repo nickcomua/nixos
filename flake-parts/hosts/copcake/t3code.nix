@@ -55,6 +55,13 @@
     exec "$t3" "$@"
   '';
 in {
+  imports = [../../modules/nixos/t3code-telegram.nix];
+
+  services.t3code-telegram = {
+    enable = true;
+    user = "dev";
+  };
+
   environment.systemPackages = [t3Bin];
 
   systemd = {

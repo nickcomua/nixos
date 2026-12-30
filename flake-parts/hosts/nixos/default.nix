@@ -67,6 +67,7 @@ in {
     ./modules/anywherelan.nix
     ./modules/waydroid.nix
     ./modules/rea-tools.nix
+    ./modules/t3code.nix
 
     # Flake modules
     inputs.determinate.nixosModules.default
